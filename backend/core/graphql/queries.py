@@ -2,10 +2,17 @@ import graphene
 from graphene_django import DjangoObjectType
 from django.db.models import Q, Count, Case, When, IntegerField, FloatField
 from ..models import Organization, Project, Task, TaskComment
-from .types import ProjectType, TaskType, ProjectStatsType
+from .types import OrganizationType, ProjectType, TaskType, ProjectStatsType
 
 
 class Query(graphene.ObjectType):
+    organizations = graphene.List(OrganizationType)
+    
+    organization = graphene.Field(
+        OrganizationType,
+        slug=graphene.String(required=True)
+    )
+    
     projects = graphene.List(
         ProjectType,
         organization_slug=graphene.String(required=True)
@@ -28,6 +35,15 @@ class Query(graphene.ObjectType):
         project_id=graphene.ID(required=True),
         organization_slug=graphene.String(required=True)
     )
+    
+    def resolve_organizations(self, info):
+        return Organization.objects.all()
+    
+    def resolve_organization(self, info, slug):
+        try:
+            return Organization.objects.get(slug=slug)
+        except Organization.DoesNotExist:
+            return None
     
     def resolve_projects(self, info, organization_slug):
         try:

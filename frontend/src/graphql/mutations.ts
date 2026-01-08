@@ -1,5 +1,18 @@
 import { gql } from '@apollo/client';
 
+export const CREATE_ORGANIZATION = gql`
+  mutation CreateOrganization($input: OrganizationInput!) {
+    createOrganization(input: $input) {
+      organization {
+        id
+        name
+        slug
+        contactEmail
+      }
+    }
+  }
+`;
+
 export const CREATE_PROJECT = gql`
   mutation CreateProject($organizationSlug: String!, $input: ProjectInput!) {
     createProject(organizationSlug: $organizationSlug, input: $input) {

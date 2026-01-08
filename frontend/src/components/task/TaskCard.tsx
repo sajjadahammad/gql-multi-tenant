@@ -5,9 +5,10 @@ import { Badge } from '../ui/Badge';
 interface TaskCardProps {
   task: Task;
   onClick?: () => void;
+  isDragging?: boolean;
 }
 
-export function TaskCard({ task, onClick }: TaskCardProps) {
+export function TaskCard({ task, onClick, isDragging }: TaskCardProps) {
   const statusColors: Record<string, 'default' | 'success' | 'warning' | 'danger'> = {
     TODO: 'default',
     IN_PROGRESS: 'warning',
@@ -16,7 +17,9 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
 
   return (
     <Card
-      className={onClick ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}
+      className={`${onClick ? 'cursor-pointer hover:shadow-md' : ''} ${
+        isDragging ? 'shadow-lg ring-2 ring-blue-400' : ''
+      } transition-shadow`}
       onClick={onClick}
     >
       <CardHeader>

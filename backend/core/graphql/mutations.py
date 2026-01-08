@@ -1,7 +1,33 @@
 import graphene
 from graphene_django import DjangoObjectType
+from django.utils.text import slugify
 from ..models import Organization, Project, Task, TaskComment
-from .types import ProjectType, TaskType, TaskCommentType
+from .types import OrganizationType, ProjectType, TaskType, TaskCommentType
+
+
+class OrganizationInput(graphene.InputObjectType):
+    name = graphene.String(required=True)
+    slug = graphene.String()
+    contact_email = graphene.String(required=True)
+
+
+class CreateOrganization(graphene.Mutation):
+    class Arguments:
+        input = OrganizationInput(required=True)
+    
+    organization = graphene.Field(OrganizationType)
+    
+    def mutate(self, info, input):
+        slug = input.get('slug') or slugify(input.get('name'))
+        if Organization.objects.filter(slug=slug).exists():
+            raise Exception(f"Organization with slug '{slug}' already exists")
+        
+        organization = Organization.objects.create(
+            name=input.get('name'),
+            slug=slug,
+            contact_email=input.get('contact_email')
+        )
+        return CreateOrganization(organization=organization)
 
 
 class ProjectInput(graphene.InputObjectType):
@@ -156,6 +182,7 @@ class AddTaskComment(graphene.Mutation):
 
 
 class Mutation(graphene.ObjectType):
+    create_organization = CreateOrganization.Field()
     create_project = CreateProject.Field()
     update_project = UpdateProject.Field()
     create_task = CreateTask.Field()

@@ -97,6 +97,27 @@ export function ProjectDetail() {
     setIsCommentModalOpen(true);
   };
 
+  const handleTaskStatusChange = (taskId: string, newStatus: 'TODO' | 'IN_PROGRESS' | 'DONE') => {
+    if (!organizationSlug) return;
+    
+    const task = data?.project?.tasks?.find((t) => t.id === taskId);
+    if (!task) return;
+
+    updateTask({
+      variables: {
+        id: taskId,
+        organizationSlug,
+        input: {
+          title: task.title,
+          description: task.description,
+          status: newStatus,
+          assigneeEmail: task.assigneeEmail || null,
+          dueDate: task.dueDate || null,
+        },
+      },
+    });
+  };
+
   const handleAddComment = () => {
     if (!selectedTask || !commentContent || !commentAuthor || !organizationSlug) return;
 
@@ -154,6 +175,7 @@ export function ProjectDetail() {
       <TaskBoard
         tasks={project?.tasks || []}
         onTaskClick={handleTaskClick}
+        onTaskStatusChange={handleTaskStatusChange}
         loading={loading}
       />
 
