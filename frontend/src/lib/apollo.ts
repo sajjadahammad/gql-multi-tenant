@@ -4,7 +4,6 @@ import {
   HttpLink,
   from,
 } from '@apollo/client';
-import { connectApolloClientToVSCodeDevTools } from '@apollo/client-devtools-vscode';
 
 const httpLink = new HttpLink({
   uri: import.meta.env.VITE_GRAPHQL_URL ?? 'http://localhost:8000/graphql/',
@@ -25,7 +24,7 @@ const httpLink = new HttpLink({
 // });
 
 export const client = new ApolloClient({
-  link: from([ httpLink]),
+  link: from([httpLink]),
   cache: new InMemoryCache({
     typePolicies: {
       Project: {
@@ -49,12 +48,3 @@ export const client = new ApolloClient({
     },
   }),
 });
-
-
-const devtoolsRegistration = connectApolloClientToVSCodeDevTools(
-
-  client,
-
-  "ws://localhost:7095"
-
-);

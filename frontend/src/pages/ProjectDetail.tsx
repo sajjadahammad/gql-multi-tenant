@@ -69,8 +69,8 @@ export function ProjectDetail() {
       title: input.title,
       description: input.description,
       status: input.status,
-      assignee_email: input.assigneeEmail || null,
-      due_date: input.dueDate || null,
+      assigneeEmail: input.assigneeEmail || null,
+      dueDate: input.dueDate || null,
     };
 
     if (editingTask) {

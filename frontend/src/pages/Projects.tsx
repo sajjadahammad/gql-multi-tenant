@@ -38,12 +38,12 @@ export function Projects() {
   const handleSubmit = (input: ProjectInput) => {
     if (!organizationSlug) return;
 
-    // Convert camelCase to snake_case for GraphQL
+    // Convert to GraphQL input format
     const graphqlInput = {
       name: input.name,
       description: input.description,
       status: input.status,
-      due_date: input.dueDate || null,
+      dueDate: input.dueDate || null,
     };
 
     if (editingProject) {
