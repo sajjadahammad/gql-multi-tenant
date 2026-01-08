@@ -87,3 +87,19 @@ export const ADD_TASK_COMMENT = gql`
     }
   }
 `;
+
+export const DELETE_PROJECT = gql`
+  mutation DeleteProject($id: ID!, $organizationSlug: String!) {
+    deleteProject(id: $id, organizationSlug: $organizationSlug) {
+      success
+    }
+  }
+`;
+
+export const DELETE_TASK = gql`
+  mutation DeleteTask($id: ID!, $organizationSlug: String!) {
+    deleteTask(id: $id, organizationSlug: $organizationSlug) {
+      success
+    }
+  }
+`;

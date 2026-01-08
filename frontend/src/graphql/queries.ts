@@ -27,6 +27,21 @@ export const GET_PROJECTS = gql`
         slug
         contactEmail
       }
+      tasks {
+        id
+        title
+        description
+        status
+        assigneeEmail
+        dueDate
+        createdAt
+        comments {
+          id
+          content
+          authorEmail
+          timestamp
+        }
+      }
     }
   }
 `;

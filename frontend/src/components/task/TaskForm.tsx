@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { taskSchema } from '../../lib/validations';
 import type { TaskInput } from '../../types';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -12,70 +14,118 @@ interface TaskFormProps {
 }
 
 export function TaskForm({ initialData, onSubmit, onCancel, isLoading }: TaskFormProps) {
-  const [formData, setFormData] = useState<TaskInput>({
-    title: initialData?.title || '',
-    description: initialData?.description || '',
-    status: initialData?.status || 'TODO',
-    assigneeEmail: initialData?.assigneeEmail || '',
-    dueDate: initialData?.dueDate || '',
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isValid },
+  } = useForm({
+    resolver: zodResolver(taskSchema),
+    mode: 'onChange',
+    defaultValues: {
+      title: initialData?.title || '',
+      description: initialData?.description || '',
+      status: initialData?.status || 'TODO',
+      assigneeEmail: initialData?.assigneeEmail || '',
+      dueDate: initialData?.dueDate || '',
+    },
   });
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    onSubmit(formData);
+  const onFormSubmit = (data: { title: string; description?: string; status: 'TODO' | 'IN_PROGRESS' | 'DONE'; assigneeEmail?: string; dueDate?: string }) => {
+    onSubmit({
+      title: data.title,
+      description: data.description || '',
+      status: data.status,
+      assigneeEmail: data.assigneeEmail || undefined,
+      dueDate: data.dueDate || undefined,
+    });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4" noValidate>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+        <label htmlFor="task-title" className="block text-sm font-medium text-gray-700 mb-1">
+          Title <span className="text-red-500" aria-hidden="true">*</span>
+        </label>
         <Input
-          value={formData.title}
-          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-          required
+          id="task-title"
+          {...register('title')}
+          aria-invalid={errors.title ? 'true' : 'false'}
+          aria-describedby={errors.title ? 'title-error' : undefined}
         />
+        {errors.title && (
+          <p id="title-error" className="mt-1 text-sm text-red-600" role="alert">
+            {errors.title.message}
+          </p>
+        )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <label htmlFor="task-description" className="block text-sm font-medium text-gray-700 mb-1">
+          Description
+        </label>
         <Textarea
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          id="task-description"
+          {...register('description')}
           rows={4}
+          aria-invalid={errors.description ? 'true' : 'false'}
+          aria-describedby={errors.description ? 'description-error' : undefined}
         />
+        {errors.description && (
+          <p id="description-error" className="mt-1 text-sm text-red-600" role="alert">
+            {errors.description.message}
+          </p>
+        )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+        <label htmlFor="task-status" className="block text-sm font-medium text-gray-700 mb-1">
+          Status
+        </label>
         <select
-          value={formData.status}
-          onChange={(e) => setFormData({ ...formData, status: e.target.value as 'TODO' | 'IN_PROGRESS' | 'DONE' })}
-          className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+          id="task-status"
+          {...register('status')}
+          className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           <option value="TODO">To Do</option>
           <option value="IN_PROGRESS">In Progress</option>
           <option value="DONE">Done</option>
         </select>
       </div>
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Assignee Email</label>
+        <label htmlFor="task-assignee" className="block text-sm font-medium text-gray-700 mb-1">
+          Assignee Email
+        </label>
         <Input
+          id="task-assignee"
           type="email"
-          value={formData.assigneeEmail}
-          onChange={(e) => setFormData({ ...formData, assigneeEmail: e.target.value })}
+          {...register('assigneeEmail')}
+          aria-invalid={errors.assigneeEmail ? 'true' : 'false'}
+          aria-describedby={errors.assigneeEmail ? 'assignee-error' : undefined}
         />
+        {errors.assigneeEmail && (
+          <p id="assignee-error" className="mt-1 text-sm text-red-600" role="alert">
+            {errors.assigneeEmail.message}
+          </p>
+        )}
       </div>
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+        <label htmlFor="task-due-date" className="block text-sm font-medium text-gray-700 mb-1">
+          Due Date
+        </label>
         <Input
+          id="task-due-date"
           type="date"
-          value={formData.dueDate}
-          onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+          {...register('dueDate')}
         />
       </div>
-      <div className="flex justify-end space-x-2">
+
+      <div className="flex justify-end gap-3 pt-4">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isLoading}>
+        <Button type="submit" disabled={isLoading || !isValid}>
           {isLoading ? 'Saving...' : 'Save'}
         </Button>
       </div>

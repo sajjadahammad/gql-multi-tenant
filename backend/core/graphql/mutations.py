@@ -181,10 +181,50 @@ class AddTaskComment(graphene.Mutation):
             raise Exception(f"Task with id '{task_id}' not found")
 
 
+class DeleteProject(graphene.Mutation):
+    class Arguments:
+        id = graphene.ID(required=True)
+        organization_slug = graphene.String(required=True)
+    
+    success = graphene.Boolean()
+    
+    def mutate(self, info, id, organization_slug):
+        try:
+            organization = Organization.objects.get(slug=organization_slug)
+            project = Project.objects.get(id=id, organization=organization)
+            project.delete()
+            return DeleteProject(success=True)
+        except Organization.DoesNotExist:
+            raise Exception(f"Organization with slug '{organization_slug}' not found")
+        except Project.DoesNotExist:
+            raise Exception(f"Project with id '{id}' not found")
+
+
+class DeleteTask(graphene.Mutation):
+    class Arguments:
+        id = graphene.ID(required=True)
+        organization_slug = graphene.String(required=True)
+    
+    success = graphene.Boolean()
+    
+    def mutate(self, info, id, organization_slug):
+        try:
+            organization = Organization.objects.get(slug=organization_slug)
+            task = Task.objects.get(id=id, project__organization=organization)
+            task.delete()
+            return DeleteTask(success=True)
+        except Organization.DoesNotExist:
+            raise Exception(f"Organization with slug '{organization_slug}' not found")
+        except Task.DoesNotExist:
+            raise Exception(f"Task with id '{id}' not found")
+
+
 class Mutation(graphene.ObjectType):
     create_organization = CreateOrganization.Field()
     create_project = CreateProject.Field()
     update_project = UpdateProject.Field()
+    delete_project = DeleteProject.Field()
     create_task = CreateTask.Field()
     update_task = UpdateTask.Field()
+    delete_task = DeleteTask.Field()
     add_task_comment = AddTaskComment.Field()

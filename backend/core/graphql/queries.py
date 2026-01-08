@@ -5,6 +5,44 @@ from ..models import Organization, Project, Task, TaskComment
 from .types import OrganizationType, ProjectType, TaskType, ProjectStatsType
 
 
+# Filter Input Types for complex filtering
+class ProjectFilterInput(graphene.InputObjectType):
+    status = graphene.String()
+    search = graphene.String()
+    due_before = graphene.Date()
+    due_after = graphene.Date()
+    has_tasks = graphene.Boolean()
+
+
+class TaskFilterInput(graphene.InputObjectType):
+    status = graphene.String()
+    search = graphene.String()
+    assignee_email = graphene.String()
+    due_before = graphene.Date()
+    due_after = graphene.Date()
+    priority = graphene.String()  # high, medium, low based on id
+
+
+# Sorting Input Types
+class SortOrder(graphene.Enum):
+    ASC = 'asc'
+    DESC = 'desc'
+
+
+class ProjectSortField(graphene.Enum):
+    NAME = 'name'
+    CREATED_AT = 'created_at'
+    DUE_DATE = 'due_date'
+    STATUS = 'status'
+
+
+class TaskSortField(graphene.Enum):
+    TITLE = 'title'
+    CREATED_AT = 'created_at'
+    DUE_DATE = 'due_date'
+    STATUS = 'status'
+
+
 class Query(graphene.ObjectType):
     organizations = graphene.List(OrganizationType)
     
@@ -13,9 +51,15 @@ class Query(graphene.ObjectType):
         slug=graphene.String(required=True)
     )
     
+    # Projects with filtering, sorting, and pagination
     projects = graphene.List(
         ProjectType,
-        organization_slug=graphene.String(required=True)
+        organization_slug=graphene.String(required=True),
+        filter=graphene.Argument(ProjectFilterInput),
+        sort_by=graphene.Argument(ProjectSortField),
+        sort_order=graphene.Argument(SortOrder),
+        limit=graphene.Int(),
+        offset=graphene.Int()
     )
     
     project = graphene.Field(
@@ -24,16 +68,40 @@ class Query(graphene.ObjectType):
         organization_slug=graphene.String(required=True)
     )
     
+    # Tasks with filtering, sorting, and pagination
     tasks = graphene.List(
         TaskType,
         project_id=graphene.ID(required=True),
-        organization_slug=graphene.String(required=True)
+        organization_slug=graphene.String(required=True),
+        filter=graphene.Argument(TaskFilterInput),
+        sort_by=graphene.Argument(TaskSortField),
+        sort_order=graphene.Argument(SortOrder),
+        limit=graphene.Int(),
+        offset=graphene.Int()
+    )
+    
+    # All tasks across projects with filtering
+    all_tasks = graphene.List(
+        TaskType,
+        organization_slug=graphene.String(required=True),
+        filter=graphene.Argument(TaskFilterInput),
+        sort_by=graphene.Argument(TaskSortField),
+        sort_order=graphene.Argument(SortOrder),
+        limit=graphene.Int(),
+        offset=graphene.Int()
     )
     
     project_stats = graphene.Field(
         ProjectStatsType,
         project_id=graphene.ID(required=True),
         organization_slug=graphene.String(required=True)
+    )
+    
+    # Search across projects and tasks
+    search = graphene.Field(
+        graphene.List(graphene.Union('SearchResult', types=[ProjectType, TaskType])),
+        organization_slug=graphene.String(required=True),
+        query=graphene.String(required=True)
     )
     
     def resolve_organizations(self, info):
@@ -45,10 +113,44 @@ class Query(graphene.ObjectType):
         except Organization.DoesNotExist:
             return None
     
-    def resolve_projects(self, info, organization_slug):
+    def resolve_projects(self, info, organization_slug, filter=None, sort_by=None, sort_order=None, limit=None, offset=None):
         try:
             organization = Organization.objects.get(slug=organization_slug)
-            return Project.objects.filter(organization=organization)
+            queryset = Project.objects.filter(organization=organization)
+            
+            # Apply filters
+            if filter:
+                if filter.status:
+                    queryset = queryset.filter(status=filter.status)
+                if filter.search:
+                    queryset = queryset.filter(
+                        Q(name__icontains=filter.search) | 
+                        Q(description__icontains=filter.search)
+                    )
+                if filter.due_before:
+                    queryset = queryset.filter(due_date__lte=filter.due_before)
+                if filter.due_after:
+                    queryset = queryset.filter(due_date__gte=filter.due_after)
+                if filter.has_tasks is not None:
+                    if filter.has_tasks:
+                        queryset = queryset.annotate(task_count=Count('task')).filter(task_count__gt=0)
+                    else:
+                        queryset = queryset.annotate(task_count=Count('task')).filter(task_count=0)
+            
+            # Apply sorting
+            if sort_by:
+                order_prefix = '-' if sort_order == SortOrder.DESC else ''
+                queryset = queryset.order_by(f'{order_prefix}{sort_by.value}')
+            else:
+                queryset = queryset.order_by('-created_at')
+            
+            # Apply pagination
+            if offset:
+                queryset = queryset[offset:]
+            if limit:
+                queryset = queryset[:limit]
+            
+            return queryset
         except Organization.DoesNotExist:
             return []
     
@@ -59,12 +161,25 @@ class Query(graphene.ObjectType):
         except (Organization.DoesNotExist, Project.DoesNotExist):
             return None
     
-    def resolve_tasks(self, info, project_id, organization_slug):
+    def resolve_tasks(self, info, project_id, organization_slug, filter=None, sort_by=None, sort_order=None, limit=None, offset=None):
         try:
             organization = Organization.objects.get(slug=organization_slug)
             project = Project.objects.get(id=project_id, organization=organization)
-            return Task.objects.filter(project=project)
+            queryset = Task.objects.filter(project=project)
+            
+            queryset = apply_task_filters(queryset, filter, sort_by, sort_order, limit, offset)
+            return queryset
         except (Organization.DoesNotExist, Project.DoesNotExist):
+            return []
+    
+    def resolve_all_tasks(self, info, organization_slug, filter=None, sort_by=None, sort_order=None, limit=None, offset=None):
+        try:
+            organization = Organization.objects.get(slug=organization_slug)
+            queryset = Task.objects.filter(project__organization=organization)
+            
+            queryset = apply_task_filters(queryset, filter, sort_by, sort_order, limit, offset)
+            return queryset
+        except Organization.DoesNotExist:
             return []
     
     def resolve_project_stats(self, info, project_id, organization_slug):
@@ -88,3 +203,36 @@ class Query(graphene.ObjectType):
             )
         except (Organization.DoesNotExist, Project.DoesNotExist):
             return None
+
+
+def apply_task_filters(queryset, filter, sort_by, sort_order, limit, offset):
+    """Helper function to apply filters to task queryset"""
+    if filter:
+        if filter.status:
+            queryset = queryset.filter(status=filter.status)
+        if filter.search:
+            queryset = queryset.filter(
+                Q(title__icontains=filter.search) | 
+                Q(description__icontains=filter.search)
+            )
+        if filter.assignee_email:
+            queryset = queryset.filter(assignee_email__icontains=filter.assignee_email)
+        if filter.due_before:
+            queryset = queryset.filter(due_date__lte=filter.due_before)
+        if filter.due_after:
+            queryset = queryset.filter(due_date__gte=filter.due_after)
+    
+    # Apply sorting
+    if sort_by:
+        order_prefix = '-' if sort_order == SortOrder.DESC else ''
+        queryset = queryset.order_by(f'{order_prefix}{sort_by.value}')
+    else:
+        queryset = queryset.order_by('-created_at')
+    
+    # Apply pagination
+    if offset:
+        queryset = queryset[offset:]
+    if limit:
+        queryset = queryset[:limit]
+    
+    return queryset

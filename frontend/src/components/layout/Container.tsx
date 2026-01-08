@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 interface ContainerProps {
   children: ReactNode;
@@ -7,7 +7,7 @@ interface ContainerProps {
 
 export function Container({ children, className = '' }: ContainerProps) {
   return (
-    <div className={`container mx-auto px-4 py-8 ${className}`}>
+    <div className={`px-8 py-6 ${className}`}>
       {children}
     </div>
   );

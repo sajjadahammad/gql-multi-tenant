@@ -16,9 +16,12 @@ import { TaskCard } from './TaskCard';
 import { DroppableColumn } from './DroppableColumn';
 import { DraggableTaskCard } from './DraggableTaskCard';
 
+// Extended task type with project info
+type TaskWithProject = Task & { projectName?: string; projectId?: string };
+
 interface TaskBoardProps {
-  tasks: Task[];
-  onTaskClick?: (task: Task) => void;
+  tasks: TaskWithProject[];
+  onTaskClick?: (task: TaskWithProject) => void;
   onTaskStatusChange?: (taskId: string, newStatus: 'TODO' | 'IN_PROGRESS' | 'DONE') => void;
   loading?: boolean;
 }
@@ -32,7 +35,7 @@ const columns: { id: TaskStatus; title: string }[] = [
 ];
 
 export function TaskBoard({ tasks, onTaskClick, onTaskStatusChange, loading }: TaskBoardProps) {
-  const [activeTask, setActiveTask] = useState<Task | null>(null);
+  const [activeTask, setActiveTask] = useState<TaskWithProject | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -40,10 +43,26 @@ export function TaskBoard({ tasks, onTaskClick, onTaskStatusChange, loading }: T
   );
 
   if (loading) {
-    return <div className="text-center py-8">Loading tasks...</div>;
+    return (
+      <div 
+        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        role="status"
+        aria-label="Loading tasks"
+      >
+        {columns.map((column) => (
+          <div key={column.id} className="bg-gray-50 rounded-lg p-4 animate-pulse">
+            <div className="h-6 bg-gray-200 rounded w-24 mb-4" />
+            <div className="space-y-3">
+              <div className="h-24 bg-gray-200 rounded" />
+              <div className="h-24 bg-gray-200 rounded" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   }
 
-  const tasksByStatus: Record<TaskStatus, Task[]> = {
+  const tasksByStatus: Record<TaskStatus, TaskWithProject[]> = {
     TODO: tasks.filter((t) => t.status === 'TODO'),
     IN_PROGRESS: tasks.filter((t) => t.status === 'IN_PROGRESS'),
     DONE: tasks.filter((t) => t.status === 'DONE'),
@@ -80,25 +99,41 @@ export function TaskBoard({ tasks, onTaskClick, onTaskStatusChange, loading }: T
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div 
+        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        role="region"
+        aria-label="Task board"
+      >
         {columns.map((column) => (
-          <DroppableColumn key={column.id} id={column.id} title={column.title}>
+          <DroppableColumn 
+            key={column.id} 
+            id={column.id} 
+            title={column.title}
+            count={tasksByStatus[column.id].length}
+          >
             <SortableContext
               items={tasksByStatus[column.id].map((t) => t.id)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="space-y-3 min-h-[100px]">
+              <ul 
+                className="space-y-3 min-h-[100px]"
+                role="list"
+                aria-label={`${column.title} tasks`}
+              >
                 {tasksByStatus[column.id].map((task) => (
-                  <DraggableTaskCard
-                    key={task.id}
-                    task={task}
-                    onClick={onTaskClick ? () => onTaskClick(task) : undefined}
-                  />
+                  <li key={task.id}>
+                    <DraggableTaskCard
+                      task={task}
+                      onClick={onTaskClick ? () => onTaskClick(task) : undefined}
+                    />
+                  </li>
                 ))}
                 {tasksByStatus[column.id].length === 0 && (
-                  <p className="text-sm text-gray-400 text-center py-4">No tasks</p>
+                  <li className="text-sm text-gray-400 text-center py-4">
+                    No tasks
+                  </li>
                 )}
-              </div>
+              </ul>
             </SortableContext>
           </DroppableColumn>
         ))}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { useOrganization } from '@/contexts/OrganizationContext';
+import { useToast } from '@/contexts/ToastContext';
 import { GET_PROJECT, GET_PROJECT_STATS } from '../graphql/queries';
 import { CREATE_TASK, UPDATE_TASK, ADD_TASK_COMMENT } from '../graphql/mutations';
 import { TaskBoard } from '../components/task/TaskBoard';
@@ -19,6 +20,7 @@ export function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { organizationSlug } = useOrganization();
+  const { showToast } = useToast();
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -31,7 +33,7 @@ export function ProjectDetail() {
     skip: !id || !organizationSlug,
   });
 
-  const { data: statsData } = useQuery<{ projectStats: ProjectStats }>(GET_PROJECT_STATS, {
+  const { data: statsData, refetch: refetchStats } = useQuery<{ projectStats: ProjectStats }>(GET_PROJECT_STATS, {
     variables: { projectId: id, organizationSlug: organizationSlug || '' },
     skip: !id || !organizationSlug,
   });
@@ -40,6 +42,11 @@ export function ProjectDetail() {
     onCompleted: () => {
       setIsTaskModalOpen(false);
       refetch();
+      refetchStats();
+      showToast('Task created successfully!', 'success');
+    },
+    onError: (err) => {
+      showToast(err.message, 'error');
     },
   });
 
@@ -48,6 +55,11 @@ export function ProjectDetail() {
       setIsTaskModalOpen(false);
       setEditingTask(null);
       refetch();
+      refetchStats();
+      showToast('Task updated successfully!', 'success');
+    },
+    onError: (err) => {
+      showToast(err.message, 'error');
     },
   });
 
@@ -58,13 +70,16 @@ export function ProjectDetail() {
       setCommentAuthor('');
       setSelectedTask(null);
       refetch();
+      showToast('Comment added successfully!', 'success');
+    },
+    onError: (err) => {
+      showToast(err.message, 'error');
     },
   });
 
   const handleTaskSubmit = (input: TaskInput) => {
     if (!id || !organizationSlug) return;
 
-    // Convert camelCase to snake_case for GraphQL
     const graphqlInput = {
       title: input.title,
       description: input.description,
@@ -126,7 +141,7 @@ export function ProjectDetail() {
         taskId: selectedTask.id,
         organizationSlug,
         content: commentContent,
-        authorEmail: commentAuthor, // GraphQL will convert to author_email
+        authorEmail: commentAuthor,
       },
     });
   };
@@ -134,7 +149,9 @@ export function ProjectDetail() {
   if (!organizationSlug) {
     return (
       <Container>
-        <div className="text-center text-gray-500">Please select an organization first</div>
+        <div className="text-center text-gray-500 py-12">
+          Please select an organization first
+        </div>
       </Container>
     );
   }
@@ -142,13 +159,17 @@ export function ProjectDetail() {
   if (error) {
     return (
       <Container>
-        <div className="text-center text-red-600">Error: {error.message}</div>
+        <div className="text-center text-red-600 py-12">Error: {error.message}</div>
       </Container>
     );
   }
 
   if (loading) {
-    return <Container>Loading project...</Container>;
+    return (
+      <Container>
+        <div className="text-center text-gray-500 py-12">Loading project...</div>
+      </Container>
+    );
   }
 
   const project = data?.project;
@@ -163,8 +184,8 @@ export function ProjectDetail() {
         <Button variant="outline" onClick={() => navigate('/projects')} className="mb-4">
           ← Back to Projects
         </Button>
-        <h1 className="text-3xl font-bold mb-2">{project?.name}</h1>
-        <p className="text-gray-600 mb-4">{project?.description}</p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">{project?.name}</h1>
+        <p className="text-gray-500 mb-4">{project?.description}</p>
         {stats && <ProjectStatsComponent stats={stats} />}
       </div>
 
