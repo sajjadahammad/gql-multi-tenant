@@ -97,13 +97,6 @@ class Query(graphene.ObjectType):
         organization_slug=graphene.String(required=True)
     )
     
-    # Search across projects and tasks
-    search = graphene.Field(
-        graphene.List(graphene.Union('SearchResult', types=[ProjectType, TaskType])),
-        organization_slug=graphene.String(required=True),
-        query=graphene.String(required=True)
-    )
-    
     def resolve_organizations(self, info):
         return Organization.objects.all()
     
