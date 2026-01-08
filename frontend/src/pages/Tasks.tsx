@@ -1,25 +1,21 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery, useMutation } from '@apollo/client/react';
-import { 
-  Eye, 
-  Calendar, 
-  Plus,
-  Table,
-  LayoutGrid,
-  Clock,
-  List,
-  MoreHorizontal,
-  MessageSquare,
-  X,
-  Send,
-  ChevronRight
-} from 'lucide-react';
+import { Eye, Plus, Table, LayoutGrid, Clock, List } from 'lucide-react';
 import { useOrganization } from '@/contexts/OrganizationContext';
 import { useToast } from '@/contexts/ToastContext';
 import { logger } from '@/lib/logger';
 import { GET_PROJECTS } from '../graphql/queries';
 import { CREATE_TASK, UPDATE_TASK, ADD_TASK_COMMENT } from '../graphql/mutations';
-import { TaskForm } from '../components/task/TaskForm';
+import {
+  TaskCard,
+  DraggableTaskCard,
+  DroppableColumn,
+  TableView,
+  ListView,
+  TimelineView,
+  TaskDetailModal,
+  TaskForm,
+} from '../components/task';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import type { Project, Task, TaskInput } from '../types';
@@ -34,23 +30,10 @@ import {
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 
-type TaskWithProject = Task & { projectName: string; projectId: string };
+type TaskWithProject = Task & { projectName?: string; projectId?: string };
 type ViewMode = 'board' | 'table' | 'timeline' | 'list';
-
-const priorityColors = {
-  high: { bg: 'bg-red-50', text: 'text-red-600' },
-  medium: { bg: 'bg-orange-50', text: 'text-orange-600' },
-  low: { bg: 'bg-green-50', text: 'text-green-600' },
-};
-
-const getPriority = (taskId: string) => {
-  const priorities = ['high', 'medium', 'low'] as const;
-  return priorities[parseInt(taskId) % 3];
-};
 
 const columns = [
   { id: 'TODO', title: 'To Do', color: 'bg-blue-400' },
@@ -58,197 +41,12 @@ const columns = [
   { id: 'DONE', title: 'Done', color: 'bg-green-400' },
 ];
 
-// Task Card Component
-function TaskCard({ task, isDragging = false, onClick }: { task: TaskWithProject; isDragging?: boolean; onClick?: () => void }) {
-  const priority = getPriority(task.id);
-  const colors = priorityColors[priority];
-
-  return (
-    <div
-      onClick={onClick}
-      className={`bg-white rounded-lg p-3 shadow-sm border border-gray-100 cursor-pointer ${
-        isDragging ? 'shadow-xl ring-2 ring-blue-400 rotate-2' : 'hover:shadow-md'
-      } transition-all`}
-    >
-      <div className="flex items-center justify-between mb-2">
-        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
-          <span className="w-1 h-1 rounded-full bg-current" />
-          {priority.charAt(0).toUpperCase() + priority.slice(1)}
-        </span>
-        <button className="p-0.5 hover:bg-gray-100 rounded" onClick={(e) => e.stopPropagation()}>
-          <MoreHorizontal className="w-3.5 h-3.5 text-gray-400" />
-        </button>
-      </div>
-      <h4 className="font-medium text-gray-900 mb-1 line-clamp-1 text-sm">{task.title}</h4>
-      <p className="text-xs text-gray-500 mb-2 line-clamp-1">{task.description || task.projectName}</p>
-      <div className="flex items-center justify-between">
-        <div className="flex -space-x-1.5">
-          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 border border-white" />
-          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 border border-white" />
-        </div>
-        <span className="flex items-center gap-1 text-gray-400 text-[10px]">
-          <MessageSquare className="w-3 h-3" />
-          {task.comments?.length || 0}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// Draggable Task Card
-function DraggableTaskCard({ task, onTaskClick }: { task: TaskWithProject; onTaskClick: (task: TaskWithProject) => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
-
-  return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <TaskCard task={task} isDragging={isDragging} onClick={() => onTaskClick(task)} />
-    </div>
-  );
-}
-
-// Droppable Column
-function DroppableColumn({ id, title, color, children, count }: { id: string; title: string; color: string; children: React.ReactNode; count: number }) {
-  const { setNodeRef, isOver } = useDroppable({ id });
-
-  return (
-    <div ref={setNodeRef} className={`flex-shrink-0 w-[200px] xs:w-[240px] sm:w-[280px] ${isOver ? 'bg-blue-50' : ''} rounded-lg transition-colors`}>
-      <div className="flex items-center gap-1.5 mb-2">
-        <span className={`w-1.5 h-1.5 rounded-full ${color}`} />
-        <h3 className="font-medium text-gray-700 text-xs sm:text-sm">{title}</h3>
-        <span className="text-[10px] sm:text-xs text-gray-400">({count})</span>
-      </div>
-      <div className="space-y-2 min-h-[120px]">{children}</div>
-    </div>
-  );
-}
-
-// Table View
-function TableView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTaskClick: (task: TaskWithProject) => void }) {
-  return (
-    <div className="overflow-x-auto -mx-3">
-      <table className="w-full min-w-[400px]">
-        <thead>
-          <tr className="border-b border-gray-200">
-            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Task</th>
-            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Status</th>
-            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Priority</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map((task) => {
-            const priority = getPriority(task.id);
-            const colors = priorityColors[priority];
-            return (
-              <tr key={task.id} onClick={() => onTaskClick(task)} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
-                <td className="py-2 px-2">
-                  <div className="font-medium text-gray-900 text-xs sm:text-sm truncate max-w-[120px] sm:max-w-[200px]">{task.title}</div>
-                  <div className="text-[10px] text-gray-500 truncate max-w-[120px] sm:max-w-[200px]">{task.projectName}</div>
-                </td>
-                <td className="py-2 px-2">
-                  <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                    task.status === 'DONE' ? 'bg-green-100 text-green-700' :
-                    task.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
-                  }`}>{task.status === 'IN_PROGRESS' ? 'Progress' : task.status}</span>
-                </td>
-                <td className="py-2 px-2">
-                  <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
-                    <span className="w-1 h-1 rounded-full bg-current" />
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-          {tasks.length === 0 && <tr><td colSpan={3} className="py-6 text-center text-gray-400 text-xs">No tasks</td></tr>}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-// List View
-function ListView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTaskClick: (task: TaskWithProject) => void }) {
-  return (
-    <div className="space-y-1.5">
-      {tasks.map((task) => {
-        const priority = getPriority(task.id);
-        const colors = priorityColors[priority];
-        return (
-          <div key={task.id} onClick={() => onTaskClick(task)} className="flex items-center gap-2 p-2.5 bg-white rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
-            <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${task.status === 'DONE' ? 'bg-green-400' : task.status === 'IN_PROGRESS' ? 'bg-orange-400' : 'bg-blue-400'}`} />
-            <div className="flex-1 min-w-0">
-              <h4 className="font-medium text-gray-900 truncate text-xs sm:text-sm">{task.title}</h4>
-              <p className="text-[10px] sm:text-xs text-gray-500 truncate">{task.projectName}</p>
-            </div>
-            <span className={`hidden xs:inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
-              {priority.charAt(0).toUpperCase()}
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-          </div>
-        );
-      })}
-      {tasks.length === 0 && <div className="py-6 text-center text-gray-400 text-xs">No tasks</div>}
-    </div>
-  );
-}
-
-// Timeline View
-function TimelineView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTaskClick: (task: TaskWithProject) => void }) {
-  const sortedTasks = [...tasks].sort((a, b) => {
-    if (!a.dueDate && !b.dueDate) return 0;
-    if (!a.dueDate) return 1;
-    if (!b.dueDate) return -1;
-    return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-  });
-
-  const groupedByDate = sortedTasks.reduce((acc, task) => {
-    const date = task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No Due Date';
-    if (!acc[date]) acc[date] = [];
-    acc[date].push(task);
-    return acc;
-  }, {} as Record<string, TaskWithProject[]>);
-
-  return (
-    <div className="space-y-4">
-      {Object.entries(groupedByDate).map(([date, dateTasks]) => (
-        <div key={date}>
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-2 h-2 rounded-full bg-blue-500" />
-            <h3 className="font-medium text-gray-700 text-xs sm:text-sm">{date}</h3>
-            <span className="text-[10px] text-gray-400">({dateTasks.length})</span>
-          </div>
-          <div className="ml-3 border-l-2 border-gray-200 pl-3 space-y-2">
-            {dateTasks.map((task) => {
-              const priority = getPriority(task.id);
-              const colors = priorityColors[priority];
-              return (
-                <div key={task.id} onClick={() => onTaskClick(task)} className="bg-white rounded-lg p-2.5 border border-gray-100 hover:shadow-sm cursor-pointer">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <h4 className="font-medium text-gray-900 text-xs sm:text-sm truncate">{task.title}</h4>
-                    <span className={`flex-shrink-0 w-1.5 h-1.5 rounded-full ${colors.text.replace('text-', 'bg-')}`} />
-                  </div>
-                  <span className={`inline-flex px-1.5 py-0.5 rounded text-[10px] ${
-                    task.status === 'DONE' ? 'bg-green-100 text-green-700' :
-                    task.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
-                  }`}>{task.status.replace('_', ' ')}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      {tasks.length === 0 && <div className="py-6 text-center text-gray-400 text-xs">No tasks</div>}
-    </div>
-  );
-}
-
-
 export function Tasks() {
   const { organizationSlug } = useOrganization();
   const { showToast } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('list'); // Default to list on mobile
+  const [viewMode, setViewMode] = useState<ViewMode>('board');
   const [activeTask, setActiveTask] = useState<TaskWithProject | null>(null);
   const [selectedTask, setSelectedTask] = useState<TaskWithProject | null>(null);
   const [newComment, setNewComment] = useState('');
@@ -310,14 +108,19 @@ export function Tasks() {
     return tasks;
   }, [data?.projects]);
 
+  const filteredTasks: TaskWithProject[] = useMemo(() => {
+    if (!selectedProjectId) return allTasks;
+    return allTasks.filter((task) => task.projectId === selectedProjectId);
+  }, [allTasks, selectedProjectId]);
+
   const tasksByStatus = useMemo(() => {
     const grouped: Record<string, TaskWithProject[]> = { TODO: [], IN_PROGRESS: [], DONE: [] };
-    allTasks.forEach((task) => {
+    filteredTasks.forEach((task) => {
       if (grouped[task.status]) grouped[task.status].push(task);
       else grouped.TODO.push(task);
     });
     return grouped;
-  }, [allTasks]);
+  }, [filteredTasks]);
 
   const handleTaskSubmit = (input: TaskInput) => {
     if (!selectedProjectId || !organizationSlug) return;
@@ -370,7 +173,11 @@ export function Tasks() {
     if (column) handleTaskStatusChange(active.id as string, column.id);
   };
 
-  const currentProject = data?.projects?.[0];
+  const currentProject = selectedProjectId 
+    ? data?.projects?.find(p => p.id === selectedProjectId) 
+    : null;
+
+  const showProjectName = !selectedProjectId;
 
   if (!organizationSlug) {
     return (
@@ -389,52 +196,17 @@ export function Tasks() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Breadcrumb */}
-      <div className="px-3 py-2 text-[10px] sm:text-xs text-gray-500">
-        Projects / {currentProject?.name || 'Tasks'}
-      </div>
-
-      {/* Header */}
-      <div className="px-3 pb-3 border-b border-gray-100">
-        <h1 className="text-base sm:text-xl font-bold text-gray-900 mb-2">{currentProject?.name || 'All Tasks'}</h1>
-        <div className="flex items-center gap-2 text-[10px] sm:text-xs">
-          <Eye className="w-3 h-3 text-gray-400" />
-          <span className="px-1.5 py-0.5 bg-pink-50 text-pink-600 rounded-full">🔒 Private</span>
-        </div>
-      </div>
-
-      {/* View Tabs & Actions */}
-      <div className="px-3 py-2 border-b border-gray-100">
-        {/* View tabs */}
-        <div className="flex items-center gap-0.5 mb-2">
-          {[
-            { mode: 'table' as ViewMode, icon: Table },
-            { mode: 'board' as ViewMode, icon: LayoutGrid },
-            { mode: 'timeline' as ViewMode, icon: Clock },
-            { mode: 'list' as ViewMode, icon: List },
-          ].map(({ mode, icon: Icon }) => (
-            <button
-              key={mode}
-              onClick={() => setViewMode(mode)}
-              className={`p-2 rounded-lg transition-colors ${
-                viewMode === mode ? 'bg-gray-100 text-gray-900' : 'text-gray-400 hover:bg-gray-50'
-              }`}
-              aria-label={mode}
-            >
-              <Icon className="w-4 h-4" />
-            </button>
-          ))}
-        </div>
-        {/* Actions */}
-        <div className="flex items-center gap-2">
+    <div className='p-4 sm:p-6'>
+      <div className="min-h-screen bg-white p-4 sm:p-8 rounded-xl">
+        {/* Top Actions Bar */}
+        <div className="flex items-center gap-2 mb-4">
           <select
             value={selectedProjectId || ''}
             onChange={(e) => setSelectedProjectId(e.target.value || null)}
-            className="flex-1 h-8 px-2 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-40 h-8 px-2 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
             aria-label="Select project"
           >
-            <option value="">Select Project</option>
+            <option value="">All Projects</option>
             {data?.projects?.map((project) => (
               <option key={project.id} value={project.id}>{project.name}</option>
             ))}
@@ -443,124 +215,89 @@ export function Tasks() {
             <Plus className="w-4 h-4" />
           </Button>
         </div>
-      </div>
 
-      {/* Content */}
-      <div className="p-3">
-        {loading ? (
-          <div className="space-y-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse" />
-            ))}
-          </div>
-        ) : viewMode === 'table' ? (
-          <TableView tasks={allTasks} onTaskClick={handleTaskClick} />
-        ) : viewMode === 'list' ? (
-          <ListView tasks={allTasks} onTaskClick={handleTaskClick} />
-        ) : viewMode === 'timeline' ? (
-          <TimelineView tasks={allTasks} onTaskClick={handleTaskClick} />
-        ) : (
-          <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-            <div className="flex gap-3 overflow-x-auto pb-2 -mx-3 px-3">
-              {columns.map((column) => (
-                <DroppableColumn key={column.id} id={column.id} title={column.title} color={column.color} count={tasksByStatus[column.id]?.length || 0}>
-                  <SortableContext items={(tasksByStatus[column.id] || []).map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                    {(tasksByStatus[column.id] || []).map((task) => (
-                      <DraggableTaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
-                    ))}
-                    {(tasksByStatus[column.id] || []).length === 0 && <div className="text-center py-4 text-gray-400 text-[10px]">No tasks</div>}
-                  </SortableContext>
-                </DroppableColumn>
-              ))}
-            </div>
-            <DragOverlay>{activeTask ? <TaskCard task={activeTask} isDragging /> : null}</DragOverlay>
-          </DndContext>
-        )}
-      </div>
-
-      {/* Create Task Modal */}
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create Task">
-        <TaskForm onSubmit={handleTaskSubmit} onCancel={() => setIsModalOpen(false)} isLoading={creating} />
-      </Modal>
-
-      {/* Task Detail Modal */}
-      {selectedTask && (
-        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50">
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[85vh] overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between p-3 border-b">
-              <h2 className="text-sm sm:text-base font-bold text-gray-900 truncate pr-2">{selectedTask.title}</h2>
-              <button onClick={() => setSelectedTask(null)} className="p-1.5 hover:bg-gray-100 rounded-lg" aria-label="Close">
-                <X className="w-4 h-4 text-gray-500" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 space-y-3">
-              <div>
-                <h3 className="text-[10px] font-medium text-gray-500 mb-1">Description</h3>
-                <p className="text-xs text-gray-700">{selectedTask.description || 'No description'}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div>
-                  <h3 className="text-[10px] font-medium text-gray-500 mb-1">Status</h3>
-                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                    selectedTask.status === 'DONE' ? 'bg-green-100 text-green-700' :
-                    selectedTask.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
-                  }`}>{selectedTask.status.replace('_', ' ')}</span>
-                </div>
-                {selectedTask.dueDate && (
-                  <div>
-                    <h3 className="text-[10px] font-medium text-gray-500 mb-1">Due</h3>
-                    <div className="flex items-center gap-1 text-xs text-gray-700">
-                      <Calendar className="w-3 h-3" />
-                      {new Date(selectedTask.dueDate).toLocaleDateString()}
-                    </div>
-                  </div>
-                )}
-              </div>
-              {selectedTask.assigneeEmail && (
-                <div>
-                  <h3 className="text-[10px] font-medium text-gray-500 mb-1">Assignee</h3>
-                  <p className="text-xs text-gray-700">{selectedTask.assigneeEmail}</p>
-                </div>
-              )}
-              <div>
-                <h3 className="text-[10px] font-medium text-gray-500 mb-2">Comments ({selectedTask.comments?.length || 0})</h3>
-                <div className="space-y-2 mb-2 max-h-32 overflow-y-auto">
-                  {selectedTask.comments && selectedTask.comments.length > 0 ? (
-                    selectedTask.comments.map((comment) => (
-                      <div key={comment.id} className="bg-gray-50 rounded-lg p-2">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          <div className="w-4 h-4 rounded-full bg-gradient-to-br from-blue-400 to-purple-500" />
-                          <span className="text-[10px] font-medium text-gray-700 truncate">{comment.authorEmail}</span>
-                        </div>
-                        <p className="text-[10px] text-gray-600 ml-5">{comment.content}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-[10px] text-gray-400 text-center py-2">No comments</p>
-                  )}
-                </div>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    placeholder="Add comment..."
-                    className="flex-1 px-2 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
-                  />
-                  <button
-                    onClick={handleAddComment}
-                    disabled={!newComment.trim() || addingComment}
-                    className="px-2.5 py-1.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
+        {/* Breadcrumb */}
+        <div className="text-[10px] sm:text-xs text-gray-500 mb-2">
+          Projects / {currentProject?.name || 'All Tasks'}
+        </div>
+        {/* Header */}
+        <div className="pb-3 border-b border-gray-100 mb-3">
+          <h1 className="text-base sm:text-xl font-bold text-gray-900 mb-2">{currentProject?.name || 'All Tasks'}</h1>
+          <div className="flex items-center gap-2 text-[10px] sm:text-xs">
+            <Eye className="w-3 h-3 text-gray-400" />
+            <span className="px-1.5 py-0.5 bg-pink-50 text-pink-600 rounded-full">🔒 Private</span>
           </div>
         </div>
-      )}
+        {/* View Tabs */}
+        <div className="py-2 border-b border-gray-100 mb-3">
+          <div className="flex items-center gap-0.5">
+            {[
+              { mode: 'table' as ViewMode, icon: Table },
+              { mode: 'board' as ViewMode, icon: LayoutGrid },
+              { mode: 'timeline' as ViewMode, icon: Clock },
+              { mode: 'list' as ViewMode, icon: List },
+            ].map(({ mode, icon: Icon }) => (
+              <button
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                className={`p-2 rounded-lg transition-colors ${
+                  viewMode === mode ? 'bg-gray-100 text-gray-900' : 'text-gray-400 hover:bg-gray-50'
+                }`}
+                aria-label={mode}
+              >
+                <Icon className="w-4 h-4" />
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Content */}
+        <div>
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse" />
+              ))}
+            </div>
+          ) : viewMode === 'table' ? (
+            <TableView tasks={filteredTasks} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
+          ) : viewMode === 'list' ? (
+            <ListView tasks={filteredTasks} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
+          ) : viewMode === 'timeline' ? (
+            <TimelineView tasks={filteredTasks} onTaskClick={handleTaskClick} />
+          ) : (
+            <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+              <div className="flex gap-3 overflow-x-auto pb-2 -mx-3 px-3">
+                {columns.map((column) => (
+                  <DroppableColumn key={column.id} id={column.id} title={column.title} color={column.color} count={tasksByStatus[column.id]?.length || 0}>
+                    <SortableContext items={(tasksByStatus[column.id] || []).map((t) => t.id)} strategy={verticalListSortingStrategy}>
+                      {(tasksByStatus[column.id] || []).map((task) => (
+                        <DraggableTaskCard key={task.id} task={task} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
+                      ))}
+                      {(tasksByStatus[column.id] || []).length === 0 && <div className="text-center py-4 text-gray-400 text-[10px]">No tasks</div>}
+                    </SortableContext>
+                  </DroppableColumn>
+                ))}
+              </div>
+              <DragOverlay>{activeTask ? <TaskCard task={activeTask} isDragging showProjectName={showProjectName} /> : null}</DragOverlay>
+            </DndContext>
+          )}
+        </div>
+        {/* Create Task Modal */}
+        <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create Task">
+          <TaskForm onSubmit={handleTaskSubmit} onCancel={() => setIsModalOpen(false)} isLoading={creating} />
+        </Modal>
+        {/* Task Detail Modal */}
+        {selectedTask && (
+          <TaskDetailModal
+            task={selectedTask}
+            onClose={() => setSelectedTask(null)}
+            newComment={newComment}
+            onCommentChange={setNewComment}
+            onAddComment={handleAddComment}
+            addingComment={addingComment}
+          />
+        )}
+      </div>
     </div>
   );
 }

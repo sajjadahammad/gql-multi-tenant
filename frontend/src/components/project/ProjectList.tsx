@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Edit2, Trash2, MoreVertical } from 'lucide-react';
 import type { Project } from '../../types';
 import { useState } from 'react';
@@ -21,7 +21,6 @@ const colorSchemes = [
 ];
 
 export function ProjectList({ projects, loading, onEdit, onDelete }: ProjectListProps) {
-  const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   if (loading) {
@@ -41,10 +40,6 @@ export function ProjectList({ projects, loading, onEdit, onDelete }: ProjectList
       </div>
     );
   }
-
-  const handleCardClick = (project: Project) => {
-    navigate(`/projects/${project.id}`);
-  };
 
   const handleMenuClick = (e: React.MouseEvent, projectId: string) => {
     e.stopPropagation();
@@ -88,10 +83,10 @@ export function ProjectList({ projects, loading, onEdit, onDelete }: ProjectList
         const isOverdue = daysLeft === 'Overdue';
 
         return (
-          <div
+          <Link
             key={project.id}
-            className={`${colors.bg} rounded-2xl p-5 cursor-pointer hover:shadow-lg transition-all duration-200 relative`}
-            onClick={() => handleCardClick(project)}
+            to={`/projects/${project.name}`}
+            className={`${colors.bg} rounded-2xl p-5 block hover:shadow-lg transition-all duration-200 relative`}
           >
             {/* Header */}
             <div className="flex items-start justify-between mb-3">
@@ -176,7 +171,7 @@ export function ProjectList({ projects, loading, onEdit, onDelete }: ProjectList
                 </span>
               )}
             </div>
-          </div>
+          </Link>
         );
       })}
     </div>

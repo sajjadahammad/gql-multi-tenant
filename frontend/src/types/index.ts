@@ -59,3 +59,9 @@ export interface TaskInput {
   assigneeEmail?: string;
   dueDate?: string;
 }
+
+export interface SearchResult {
+  projects: Project[];
+  tasks: Task[];
+  totalCount: number;
+}

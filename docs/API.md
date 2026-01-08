@@ -79,6 +79,15 @@ type ProjectStats {
 }
 ```
 
+#### SearchResultType
+```graphql
+type SearchResult {
+  projects: [Project]!
+  tasks: [Task]!
+  totalCount: Int!
+}
+```
+
 ---
 
 ## Queries
@@ -154,11 +163,11 @@ query GetProjects(
 **Sort Fields:** `NAME`, `CREATED_AT`, `DUE_DATE`, `STATUS`
 
 ### project
-Get a single project with tasks.
+Get a single project with tasks. Can query by ID or name.
 
 ```graphql
-query GetProject($id: ID!, $organizationSlug: String!) {
-  project(id: $id, organizationSlug: $organizationSlug) {
+query GetProject($id: ID, $name: String, $organizationSlug: String!) {
+  project(id: $id, name: $name, organizationSlug: $organizationSlug) {
     id
     name
     description
@@ -172,6 +181,13 @@ query GetProject($id: ID!, $organizationSlug: String!) {
   }
 }
 ```
+
+**Parameters:**
+- `id` (optional): Project ID
+- `name` (optional): Project name (case-insensitive, hyphens converted to spaces)
+- `organizationSlug` (required): Organization slug
+
+At least one of `id` or `name` must be provided.
 
 ### tasks
 List tasks for a project with filtering.
@@ -242,6 +258,42 @@ query GetProjectStats($projectId: ID!, $organizationSlug: String!) {
   }
 }
 ```
+
+### search
+Full-text search across projects and tasks.
+
+```graphql
+query Search($organizationSlug: String!, $query: String!, $limit: Int) {
+  search(organizationSlug: $organizationSlug, query: $query, limit: $limit) {
+    projects {
+      id
+      name
+      description
+      status
+    }
+    tasks {
+      id
+      title
+      description
+      status
+      project {
+        id
+        name
+      }
+    }
+    totalCount
+  }
+}
+```
+
+**Parameters:**
+- `organizationSlug` (required): Organization slug
+- `query` (required): Search term (case-insensitive)
+- `limit` (optional): Max results per type (default: 10)
+
+**Searches in:**
+- Project names and descriptions
+- Task titles, descriptions, and assignee emails
 
 ---
 

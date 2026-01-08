@@ -47,8 +47,8 @@ export const GET_PROJECTS = gql`
 `;
 
 export const GET_PROJECT = gql`
-  query GetProject($id: ID!, $organizationSlug: String!) {
-    project(id: $id, organizationSlug: $organizationSlug) {
+  query GetProject($id: ID, $name: String, $organizationSlug: String!) {
+    project(id: $id, name: $name, organizationSlug: $organizationSlug) {
       id
       name
       description
@@ -130,3 +130,29 @@ export const GET_PROJECT_STATS = gql`
   }
 `;
 
+
+export const SEARCH = gql`
+  query Search($organizationSlug: String!, $query: String!, $limit: Int) {
+    search(organizationSlug: $organizationSlug, query: $query, limit: $limit) {
+      projects {
+        id
+        name
+        description
+        status
+        dueDate
+      }
+      tasks {
+        id
+        title
+        description
+        status
+        assigneeEmail
+        project {
+          id
+          name
+        }
+      }
+      totalCount
+    }
+  }
+`;

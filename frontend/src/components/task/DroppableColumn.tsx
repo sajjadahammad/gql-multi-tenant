@@ -1,35 +1,24 @@
 import { useDroppable } from '@dnd-kit/core';
-import type { ReactNode } from 'react';
 
 interface DroppableColumnProps {
   id: string;
   title: string;
-  count?: number;
-  children: ReactNode;
+  color: string;
+  children: React.ReactNode;
+  count: number;
 }
 
-export function DroppableColumn({ id, title, count = 0, children }: DroppableColumnProps) {
+export function DroppableColumn({ id, title, color, children, count }: DroppableColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id });
 
   return (
-    <div
-      ref={setNodeRef}
-      className={`p-4 rounded-lg transition-colors ${
-        isOver ? 'bg-blue-50 ring-2 ring-blue-300' : 'bg-gray-50'
-      }`}
-      role="region"
-      aria-label={`${title} column with ${count} tasks`}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-semibold text-gray-700">{title}</h3>
-        <span 
-          className="text-sm text-gray-500 bg-white px-2 py-0.5 rounded-full"
-          aria-label={`${count} tasks`}
-        >
-          {count}
-        </span>
+    <div ref={setNodeRef} className={`shrink-0 w-[200px] xs:w-[240px] sm:w-[280px] ${isOver ? 'bg-blue-50' : ''} rounded-lg transition-colors`}>
+      <div className="flex items-center gap-1.5 mb-2">
+        <span className={`w-1.5 h-1.5 rounded-full ${color}`} />
+        <h3 className="font-medium text-gray-700 text-xs sm:text-sm">{title}</h3>
+        <span className="text-[10px] sm:text-xs text-gray-400">({count})</span>
       </div>
-      {children}
+      <div className="space-y-2 min-h-[120px]">{children}</div>
     </div>
   );
 }

@@ -43,3 +43,10 @@ class ProjectStatsType(graphene.ObjectType):
     in_progress_tasks = graphene.Int()
     done_tasks = graphene.Int()
     completion_rate = graphene.Float()
+
+
+class SearchResultType(graphene.ObjectType):
+    """Unified search result containing projects and tasks."""
+    projects = graphene.List(ProjectType)
+    tasks = graphene.List(TaskType)
+    total_count = graphene.Int()

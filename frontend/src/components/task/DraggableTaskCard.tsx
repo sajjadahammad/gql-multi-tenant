@@ -1,46 +1,23 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { Task } from '../../types';
 import { TaskCard } from './TaskCard';
+import type { Task } from '../../types';
 
-// Extended task type with project info
-type TaskWithProject = Task & { projectName?: string };
+type TaskWithProject = Task & { projectName?: string; projectId?: string };
 
 interface DraggableTaskCardProps {
   task: TaskWithProject;
-  onClick?: () => void;
+  onTaskClick: (task: TaskWithProject) => void;
+  showProjectName?: boolean;
 }
 
-export function DraggableTaskCard({ task, onClick }: DraggableTaskCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: task.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
+export function DraggableTaskCard({ task, onTaskClick, showProjectName }: DraggableTaskCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
 
   return (
-    <div 
-      ref={setNodeRef} 
-      style={style} 
-      {...attributes} 
-      {...listeners}
-      role="button"
-      aria-roledescription="draggable task"
-      aria-describedby={`task-${task.id}-description`}
-    >
-      <TaskCard task={task} onClick={onClick} isDragging={isDragging} />
-      <span id={`task-${task.id}-description`} className="sr-only">
-        Press space or enter to start dragging. Use arrow keys to move. Press space or enter again to drop.
-      </span>
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      <TaskCard task={task} isDragging={isDragging} onClick={() => onTaskClick(task)} showProjectName={showProjectName} />
     </div>
   );
 }

@@ -7,8 +7,8 @@ This is a full-stack multi-tenant project management application with a clear se
 ```
 ┌─────────────────┐     GraphQL      ┌─────────────────┐
 │   React SPA     │ ◄──────────────► │  Django API     │
-│   (TypeScript)  │                  │  (Graphene)     │
-│   Apollo Client │                  │                 │
+│   (TypeScript)  │    HTTP/WS       │  (Graphene)     │
+│   Apollo Client │                  │  Django Channels│
 └─────────────────┘                  └────────┬────────┘
                                               │
                                      ┌────────▼────────┐
@@ -175,9 +175,8 @@ Organization (1) ──────► (N) Project (1) ──────► (N)
 3. **User Roles** — Implement role-based access control (Admin, Member, Viewer)
 
 ### Medium Priority
-5. **Search Enhancement** — Full-text search with PostgreSQL
-6. **Activity Feed** — Track and display user actions
-7. **Email Notifications** — Task assignments, due date reminders
+4. **Activity Feed** — Track and display user actions
+5. **Email Notifications** — Task assignments, due date reminders
 8. **Export/Import** — CSV/JSON export for projects and tasks
 9. **Recurring Tasks** — Support for repeating tasks
 

@@ -2,7 +2,7 @@ import graphene
 from graphene_django import DjangoObjectType
 from django.db.models import Q, Count, Case, When, IntegerField, FloatField
 from ..models import Organization, Project, Task, TaskComment
-from .types import OrganizationType, ProjectType, TaskType, ProjectStatsType
+from .types import OrganizationType, ProjectType, TaskType, ProjectStatsType, SearchResultType
 
 
 # Filter Input Types for complex filtering
@@ -64,7 +64,8 @@ class Query(graphene.ObjectType):
     
     project = graphene.Field(
         ProjectType,
-        id=graphene.ID(required=True),
+        id=graphene.ID(),
+        name=graphene.String(),
         organization_slug=graphene.String(required=True)
     )
     
@@ -95,6 +96,14 @@ class Query(graphene.ObjectType):
         ProjectStatsType,
         project_id=graphene.ID(required=True),
         organization_slug=graphene.String(required=True)
+    )
+    
+    # Global search across projects and tasks
+    search = graphene.Field(
+        SearchResultType,
+        organization_slug=graphene.String(required=True),
+        query=graphene.String(required=True),
+        limit=graphene.Int(default_value=10)
     )
     
     def resolve_organizations(self, info):
@@ -147,10 +156,16 @@ class Query(graphene.ObjectType):
         except Organization.DoesNotExist:
             return []
     
-    def resolve_project(self, info, id, organization_slug):
+    def resolve_project(self, info, organization_slug, id=None, name=None):
         try:
             organization = Organization.objects.get(slug=organization_slug)
-            return Project.objects.get(id=id, organization=organization)
+            if id:
+                return Project.objects.get(id=id, organization=organization)
+            elif name:
+                # URL-decode the name and search case-insensitively
+                return Project.objects.get(name__iexact=name.replace('-', ' '), organization=organization)
+            else:
+                return None
         except (Organization.DoesNotExist, Project.DoesNotExist):
             return None
     
@@ -196,6 +211,40 @@ class Query(graphene.ObjectType):
             )
         except (Organization.DoesNotExist, Project.DoesNotExist):
             return None
+    
+    def resolve_search(self, info, organization_slug, query, limit=10):
+        """
+        Full-text search across projects and tasks.
+        Searches in project names, descriptions, task titles, and task descriptions.
+        """
+        try:
+            organization = Organization.objects.get(slug=organization_slug)
+            
+            # Search projects
+            projects = Project.objects.filter(
+                organization=organization
+            ).filter(
+                Q(name__icontains=query) | Q(description__icontains=query)
+            )[:limit]
+            
+            # Search tasks
+            tasks = Task.objects.filter(
+                project__organization=organization
+            ).filter(
+                Q(title__icontains=query) | 
+                Q(description__icontains=query) |
+                Q(assignee_email__icontains=query)
+            ).select_related('project')[:limit]
+            
+            total_count = projects.count() + tasks.count()
+            
+            return SearchResultType(
+                projects=list(projects),
+                tasks=list(tasks),
+                total_count=total_count
+            )
+        except Organization.DoesNotExist:
+            return SearchResultType(projects=[], tasks=[], total_count=0)
 
 
 def apply_task_filters(queryset, filter, sort_by, sort_order, limit, offset):

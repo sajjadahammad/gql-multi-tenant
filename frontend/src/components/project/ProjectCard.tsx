@@ -48,7 +48,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const isOverdue = daysLeft === 'Overdue';
 
   const handleClick = () => {
-    navigate(`/projects/${project.id}`);
+    navigate(`/projects/${project.name.toLowerCase().replace(/\s+/g, '-')}`);
   };
 
   const handleMenuClick = (e: React.MouseEvent) => {

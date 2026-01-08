@@ -1,83 +1,60 @@
-import { FolderKanban, MessageSquare, Calendar, User } from 'lucide-react';
+import { MoreHorizontal, MessageSquare } from 'lucide-react';
 import type { Task } from '../../types';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
-import { Badge } from '../ui/Badge';
 
-// Extended task type with project info
-type TaskWithProject = Task & { projectName?: string };
+type TaskWithProject = Task & { projectName?: string; projectId?: string };
+
+const priorityColors = {
+  high: { bg: 'bg-red-50', text: 'text-red-600' },
+  medium: { bg: 'bg-orange-50', text: 'text-orange-600' },
+  low: { bg: 'bg-green-50', text: 'text-green-600' },
+};
+
+export const getPriority = (taskId: string) => {
+  const priorities = ['high', 'medium', 'low'] as const;
+  return priorities[parseInt(taskId) % 3];
+};
 
 interface TaskCardProps {
   task: TaskWithProject;
-  onClick?: () => void;
   isDragging?: boolean;
+  onClick?: () => void;
+  showProjectName?: boolean;
 }
 
-export function TaskCard({ task, onClick, isDragging }: TaskCardProps) {
-  const statusColors: Record<string, 'default' | 'success' | 'warning' | 'danger'> = {
-    TODO: 'default',
-    IN_PROGRESS: 'warning',
-    DONE: 'success',
-  };
+export function TaskCard({ task, isDragging = false, onClick, showProjectName = false }: TaskCardProps) {
+  const priority = getPriority(task.id);
+  const colors = priorityColors[priority];
 
   return (
-    <Card
-      className={`${onClick ? 'cursor-pointer hover:shadow-md' : ''} ${
-        isDragging ? 'shadow-lg ring-2 ring-blue-400 rotate-2' : ''
-      } transition-all bg-white`}
+    <div
       onClick={onClick}
-      role="article"
-      aria-label={`Task: ${task.title}`}
+      className={`bg-white rounded-lg p-3 shadow-sm border border-gray-100 cursor-pointer ${
+        isDragging ? 'shadow-xl ring-2 ring-blue-400 rotate-2' : 'hover:shadow-md'
+      } transition-all`}
     >
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-sm font-medium line-clamp-2">{task.title}</CardTitle>
-          <Badge 
-            variant={statusColors[task.status] || 'default'}
-            className="shrink-0 text-xs"
-          >
-            {task.status.replace('_', ' ')}
-          </Badge>
+      <div className="flex items-center justify-between mb-2">
+        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
+          <span className="w-1 h-1 rounded-full bg-current" />
+          {priority.charAt(0).toUpperCase() + priority.slice(1)}
+        </span>
+        <button className="p-0.5 hover:bg-gray-100 rounded" onClick={(e) => e.stopPropagation()}>
+          <MoreHorizontal className="w-3.5 h-3.5 text-gray-400" />
+        </button>
+      </div>
+      <h4 className="font-medium text-gray-900 mb-1 line-clamp-1 text-sm">{task.title}</h4>
+      <p className="text-xs text-gray-500 mb-2 line-clamp-1">
+        {task.description || (showProjectName && task.projectName) || 'No description'}
+      </p>
+      <div className="flex items-center justify-between">
+        <div className="flex -space-x-1.5">
+          <div className="w-5 h-5 rounded-full bg-linear-to-br from-orange-400 to-pink-500 border border-white" />
+          <div className="w-5 h-5 rounded-full bg-linear-to-br from-blue-400 to-purple-500 border border-white" />
         </div>
-      </CardHeader>
-      <CardContent className="pt-0">
-        {task.description && (
-          <p className="text-sm text-gray-500 line-clamp-2 mb-3">{task.description}</p>
-        )}
-        
-        <div className="space-y-2 text-xs text-gray-500">
-          {/* Project Name */}
-          {task.projectName && (
-            <div className="flex items-center gap-2">
-              <FolderKanban className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="truncate">{task.projectName}</span>
-            </div>
-          )}
-          
-          {/* Assignee */}
-          {task.assigneeEmail && (
-            <div className="flex items-center gap-2">
-              <User className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="truncate">{task.assigneeEmail}</span>
-            </div>
-          )}
-          
-          {/* Due Date */}
-          {task.dueDate && (
-            <div className="flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{new Date(task.dueDate).toLocaleDateString()}</span>
-            </div>
-          )}
-          
-          {/* Comments Count */}
-          {task.comments && task.comments.length > 0 && (
-            <div className="flex items-center gap-2">
-              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{task.comments.length} comment{task.comments.length !== 1 ? 's' : ''}</span>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+        <span className="flex items-center gap-1 text-gray-400 text-[10px]">
+          <MessageSquare className="w-3 h-3" />
+          {task.comments?.length || 0}
+        </span>
+      </div>
+    </div>
   );
 }
