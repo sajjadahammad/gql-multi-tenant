@@ -25,7 +25,7 @@ describe('Validation Schemas', () => {
 
     it('rejects project with name too short', () => {
       const invalidProject = {
-        name: 'AB',
+        name: 'A',
         description: 'Description',
         status: 'ACTIVE',
       };
@@ -117,17 +117,24 @@ describe('Validation Schemas', () => {
     it('validates a valid organization', () => {
       const validOrg = {
         name: 'Test Organization',
-        slug: 'test-org',
         contactEmail: 'contact@example.com',
       };
       const result = organizationSchema.safeParse(validOrg);
       expect(result.success).toBe(true);
     });
 
-    it('rejects organization with invalid slug', () => {
+    it('rejects organization with invalid email', () => {
       const invalidOrg = {
         name: 'Test Organization',
-        slug: 'Invalid Slug With Spaces',
+        contactEmail: 'not-an-email',
+      };
+      const result = organizationSchema.safeParse(invalidOrg);
+      expect(result.success).toBe(false);
+    });
+
+    it('rejects organization with short name', () => {
+      const invalidOrg = {
+        name: 'A',
         contactEmail: 'contact@example.com',
       };
       const result = organizationSchema.safeParse(invalidOrg);

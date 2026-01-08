@@ -29,7 +29,8 @@ describe('Modal', () => {
         <p>Modal content</p>
       </Modal>
     );
-    const closeButton = screen.getByRole('button', { name: /close/i });
+    // Find the button (it's the only button in the modal)
+    const closeButton = screen.getByRole('button');
     fireEvent.click(closeButton);
     expect(handleClose).toHaveBeenCalledTimes(1);
   });

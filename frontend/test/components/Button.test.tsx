@@ -26,10 +26,13 @@ describe('Button', () => {
   });
 
   it('renders with different variants', () => {
-    const { rerender } = render(<Button variant="primary">Primary</Button>);
+    const { rerender } = render(<Button variant="default">Default</Button>);
     expect(screen.getByRole('button')).toBeInTheDocument();
     
-    rerender(<Button variant="secondary">Secondary</Button>);
+    rerender(<Button variant="outline">Outline</Button>);
+    expect(screen.getByRole('button')).toBeInTheDocument();
+    
+    rerender(<Button variant="ghost">Ghost</Button>);
     expect(screen.getByRole('button')).toBeInTheDocument();
   });
 });

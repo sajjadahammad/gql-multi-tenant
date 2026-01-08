@@ -13,8 +13,8 @@ export const GET_ORGANIZATIONS = gql`
 `;
 
 export const GET_PROJECTS = gql`
-  query GetProjects($organizationSlug: String!) {
-    projects(organizationSlug: $organizationSlug) {
+  query GetProjects($organizationSlug: String!, $filter: ProjectFilterInput, $sortBy: ProjectSortField, $sortOrder: SortOrder, $limit: Int, $offset: Int) {
+    projects(organizationSlug: $organizationSlug, filter: $filter, sortBy: $sortBy, sortOrder: $sortOrder, limit: $limit, offset: $offset) {
       id
       name
       description
@@ -75,8 +75,8 @@ export const GET_PROJECT = gql`
 `;
 
 export const GET_TASKS = gql`
-  query GetTasks($projectId: ID!, $organizationSlug: String!) {
-    tasks(projectId: $projectId, organizationSlug: $organizationSlug) {
+  query GetTasks($projectId: ID!, $organizationSlug: String!, $filter: TaskFilterInput, $sortBy: TaskSortField, $sortOrder: SortOrder, $limit: Int, $offset: Int) {
+    tasks(projectId: $projectId, organizationSlug: $organizationSlug, filter: $filter, sortBy: $sortBy, sortOrder: $sortOrder, limit: $limit, offset: $offset) {
       id
       title
       description
@@ -84,6 +84,30 @@ export const GET_TASKS = gql`
       assigneeEmail
       dueDate
       createdAt
+      comments {
+        id
+        content
+        authorEmail
+        timestamp
+      }
+    }
+  }
+`;
+
+export const GET_ALL_TASKS = gql`
+  query GetAllTasks($organizationSlug: String!, $filter: TaskFilterInput, $sortBy: TaskSortField, $sortOrder: SortOrder, $limit: Int, $offset: Int) {
+    allTasks(organizationSlug: $organizationSlug, filter: $filter, sortBy: $sortBy, sortOrder: $sortOrder, limit: $limit, offset: $offset) {
+      id
+      title
+      description
+      status
+      assigneeEmail
+      dueDate
+      createdAt
+      project {
+        id
+        name
+      }
       comments {
         id
         content
@@ -105,3 +129,4 @@ export const GET_PROJECT_STATS = gql`
     }
   }
 `;
+

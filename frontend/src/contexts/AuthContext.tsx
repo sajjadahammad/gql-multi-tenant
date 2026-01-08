@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 
 interface User {
   email: string;
@@ -8,6 +8,7 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
 }
@@ -18,16 +19,22 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const DEMO_EMAIL = 'manageproject@gmail.com';
 const DEMO_PASSWORD = 'project@12#';
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    // Check for existing session
+// Initialize user from localStorage synchronously to avoid flash
+function getInitialUser(): User | null {
+  try {
     const storedUser = localStorage.getItem('auth_user');
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      return JSON.parse(storedUser);
     }
-  }, []);
+  } catch {
+    // Invalid JSON in localStorage
+    localStorage.removeItem('auth_user');
+  }
+  return null;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(getInitialUser);
 
   const login = async (email: string, password: string): Promise<boolean> => {
     if (email === DEMO_EMAIL && password === DEMO_PASSWORD) {
@@ -45,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading: false, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

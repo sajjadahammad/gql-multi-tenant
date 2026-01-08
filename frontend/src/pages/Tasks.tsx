@@ -9,7 +9,6 @@ import {
   Clock,
   List,
   MoreHorizontal,
-  Paperclip,
   MessageSquare,
   X,
   Send,
@@ -39,78 +38,58 @@ import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import { useDroppable } from '@dnd-kit/core';
 
-// Extended task type with project info
 type TaskWithProject = Task & { projectName: string; projectId: string };
-
-// View modes
 type ViewMode = 'board' | 'table' | 'timeline' | 'list';
 
-// Priority colors
 const priorityColors = {
-  high: { bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-200' },
-  medium: { bg: 'bg-orange-50', text: 'text-orange-600', border: 'border-orange-200' },
-  low: { bg: 'bg-green-50', text: 'text-green-600', border: 'border-green-200' },
+  high: { bg: 'bg-red-50', text: 'text-red-600' },
+  medium: { bg: 'bg-orange-50', text: 'text-orange-600' },
+  low: { bg: 'bg-green-50', text: 'text-green-600' },
 };
 
-// Get priority from task
 const getPriority = (taskId: string) => {
   const priorities = ['high', 'medium', 'low'] as const;
   return priorities[parseInt(taskId) % 3];
 };
 
-// Column configuration - 3 columns only
 const columns = [
   { id: 'TODO', title: 'To Do', color: 'bg-blue-400' },
   { id: 'IN_PROGRESS', title: 'In Progress', color: 'bg-orange-400' },
-  { id: 'DONE', title: 'Need Review', color: 'bg-green-400' },
+  { id: 'DONE', title: 'Done', color: 'bg-green-400' },
 ];
 
-// Task Card Component for Board View
-function TaskCard({ 
-  task, 
-  isDragging = false,
-  onClick
-}: { 
-  task: TaskWithProject; 
-  isDragging?: boolean;
-  onClick?: () => void;
-}) {
+// Task Card Component
+function TaskCard({ task, isDragging = false, onClick }: { task: TaskWithProject; isDragging?: boolean; onClick?: () => void }) {
   const priority = getPriority(task.id);
   const colors = priorityColors[priority];
 
   return (
     <div
       onClick={onClick}
-      className={`bg-white rounded-xl p-4 shadow-sm border border-gray-100 cursor-pointer ${
+      className={`bg-white rounded-lg p-3 shadow-sm border border-gray-100 cursor-pointer ${
         isDragging ? 'shadow-xl ring-2 ring-blue-400 rotate-2' : 'hover:shadow-md'
       } transition-all`}
     >
-      <div className="flex items-center justify-between mb-3">
-        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${colors.bg} ${colors.text}`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-current" />
+      <div className="flex items-center justify-between mb-2">
+        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
+          <span className="w-1 h-1 rounded-full bg-current" />
           {priority.charAt(0).toUpperCase() + priority.slice(1)}
         </span>
-        <button className="p-1 hover:bg-gray-100 rounded-lg" onClick={(e) => e.stopPropagation()}>
-          <MoreHorizontal className="w-4 h-4 text-gray-400" />
+        <button className="p-0.5 hover:bg-gray-100 rounded" onClick={(e) => e.stopPropagation()}>
+          <MoreHorizontal className="w-3.5 h-3.5 text-gray-400" />
         </button>
       </div>
-      <h4 className="font-semibold text-gray-900 mb-1 line-clamp-1">{task.title}</h4>
-      <p className="text-sm text-gray-500 mb-3 line-clamp-1">{task.description || task.projectName}</p>
+      <h4 className="font-medium text-gray-900 mb-1 line-clamp-1 text-sm">{task.title}</h4>
+      <p className="text-xs text-gray-500 mb-2 line-clamp-1">{task.description || task.projectName}</p>
       <div className="flex items-center justify-between">
-        <div className="flex -space-x-2">
-          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 border-2 border-white" />
-          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 border-2 border-white" />
+        <div className="flex -space-x-1.5">
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 border border-white" />
+          <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 border border-white" />
         </div>
-        <div className="flex items-center gap-3 text-gray-400 text-sm">
-          <span className="flex items-center gap-1">
-            <Paperclip className="w-3.5 h-3.5" />
-            {(parseInt(task.id) % 20) + 1}
-          </span>
-          <span className="flex items-center gap-1">
-            <MessageSquare className="w-3.5 h-3.5" />
-            {task.comments?.length || 0}
-          </span>
-        </div>
+        <span className="flex items-center gap-1 text-gray-400 text-[10px]">
+          <MessageSquare className="w-3 h-3" />
+          {task.comments?.length || 0}
+        </span>
       </div>
     </div>
   );
@@ -133,30 +112,27 @@ function DroppableColumn({ id, title, color, children, count }: { id: string; ti
   const { setNodeRef, isOver } = useDroppable({ id });
 
   return (
-    <div ref={setNodeRef} className={`flex-1 min-w-[280px] ${isOver ? 'bg-blue-50' : ''} rounded-xl transition-colors`}>
-      <div className="flex items-center gap-2 mb-4">
-        <span className={`w-2 h-2 rounded-full ${color}`} />
-        <h3 className="font-medium text-gray-700">{title}</h3>
-        <span className="text-sm text-gray-400">({count})</span>
+    <div ref={setNodeRef} className={`flex-shrink-0 w-[200px] xs:w-[240px] sm:w-[280px] ${isOver ? 'bg-blue-50' : ''} rounded-lg transition-colors`}>
+      <div className="flex items-center gap-1.5 mb-2">
+        <span className={`w-1.5 h-1.5 rounded-full ${color}`} />
+        <h3 className="font-medium text-gray-700 text-xs sm:text-sm">{title}</h3>
+        <span className="text-[10px] sm:text-xs text-gray-400">({count})</span>
       </div>
-      <div className="space-y-3 min-h-[200px]">{children}</div>
+      <div className="space-y-2 min-h-[120px]">{children}</div>
     </div>
   );
 }
 
-// Table View Component
+// Table View
 function TableView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTaskClick: (task: TaskWithProject) => void }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full">
+    <div className="overflow-x-auto -mx-3">
+      <table className="w-full min-w-[400px]">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Task</th>
-            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Project</th>
-            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Status</th>
-            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Priority</th>
-            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Due Date</th>
-            <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Assignee</th>
+            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Task</th>
+            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Status</th>
+            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Priority</th>
           </tr>
         </thead>
         <tbody>
@@ -165,65 +141,58 @@ function TableView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTaskCli
             const colors = priorityColors[priority];
             return (
               <tr key={task.id} onClick={() => onTaskClick(task)} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
-                <td className="py-3 px-4">
-                  <div className="font-medium text-gray-900">{task.title}</div>
-                  <div className="text-sm text-gray-500 truncate max-w-xs">{task.description}</div>
+                <td className="py-2 px-2">
+                  <div className="font-medium text-gray-900 text-xs sm:text-sm truncate max-w-[120px] sm:max-w-[200px]">{task.title}</div>
+                  <div className="text-[10px] text-gray-500 truncate max-w-[120px] sm:max-w-[200px]">{task.projectName}</div>
                 </td>
-                <td className="py-3 px-4 text-sm text-gray-600">{task.projectName}</td>
-                <td className="py-3 px-4">
-                  <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                <td className="py-2 px-2">
+                  <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
                     task.status === 'DONE' ? 'bg-green-100 text-green-700' :
                     task.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
-                  }`}>{task.status.replace('_', ' ')}</span>
+                  }`}>{task.status === 'IN_PROGRESS' ? 'Progress' : task.status}</span>
                 </td>
-                <td className="py-3 px-4">
-                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${colors.bg} ${colors.text}`}>
-                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                    {priority.charAt(0).toUpperCase() + priority.slice(1)}
+                <td className="py-2 px-2">
+                  <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
+                    <span className="w-1 h-1 rounded-full bg-current" />
                   </span>
                 </td>
-                <td className="py-3 px-4 text-sm text-gray-600">{task.dueDate ? new Date(task.dueDate).toLocaleDateString() : '-'}</td>
-                <td className="py-3 px-4 text-sm text-gray-600">{task.assigneeEmail || '-'}</td>
               </tr>
             );
           })}
-          {tasks.length === 0 && (
-            <tr><td colSpan={6} className="py-8 text-center text-gray-400">No tasks found</td></tr>
-          )}
+          {tasks.length === 0 && <tr><td colSpan={3} className="py-6 text-center text-gray-400 text-xs">No tasks</td></tr>}
         </tbody>
       </table>
     </div>
   );
 }
 
-// List View Component
+// List View
 function ListView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTaskClick: (task: TaskWithProject) => void }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {tasks.map((task) => {
         const priority = getPriority(task.id);
         const colors = priorityColors[priority];
         return (
-          <div key={task.id} onClick={() => onTaskClick(task)} className="flex items-center gap-4 p-4 bg-white rounded-lg border border-gray-100 hover:shadow-md cursor-pointer transition-shadow">
-            <div className={`w-2 h-2 rounded-full ${task.status === 'DONE' ? 'bg-green-400' : task.status === 'IN_PROGRESS' ? 'bg-orange-400' : 'bg-blue-400'}`} />
+          <div key={task.id} onClick={() => onTaskClick(task)} className="flex items-center gap-2 p-2.5 bg-white rounded-lg border border-gray-100 hover:shadow-sm cursor-pointer">
+            <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${task.status === 'DONE' ? 'bg-green-400' : task.status === 'IN_PROGRESS' ? 'bg-orange-400' : 'bg-blue-400'}`} />
             <div className="flex-1 min-w-0">
-              <h4 className="font-medium text-gray-900 truncate">{task.title}</h4>
-              <p className="text-sm text-gray-500 truncate">{task.projectName}</p>
+              <h4 className="font-medium text-gray-900 truncate text-xs sm:text-sm">{task.title}</h4>
+              <p className="text-[10px] sm:text-xs text-gray-500 truncate">{task.projectName}</p>
             </div>
-            <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${colors.bg} ${colors.text}`}>
-              {priority.charAt(0).toUpperCase() + priority.slice(1)}
+            <span className={`hidden xs:inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
+              {priority.charAt(0).toUpperCase()}
             </span>
-            {task.dueDate && <span className="text-sm text-gray-500">{new Date(task.dueDate).toLocaleDateString()}</span>}
-            <ChevronRight className="w-4 h-4 text-gray-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
           </div>
         );
       })}
-      {tasks.length === 0 && <div className="py-8 text-center text-gray-400">No tasks found</div>}
+      {tasks.length === 0 && <div className="py-6 text-center text-gray-400 text-xs">No tasks</div>}
     </div>
   );
 }
 
-// Timeline View Component
+// Timeline View
 function TimelineView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTaskClick: (task: TaskWithProject) => void }) {
   const sortedTasks = [...tasks].sort((a, b) => {
     if (!a.dueDate && !b.dueDate) return 0;
@@ -240,41 +209,35 @@ function TimelineView({ tasks, onTaskClick }: { tasks: TaskWithProject[]; onTask
   }, {} as Record<string, TaskWithProject[]>);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {Object.entries(groupedByDate).map(([date, dateTasks]) => (
         <div key={date}>
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-3 h-3 rounded-full bg-blue-500" />
-            <h3 className="font-medium text-gray-700">{date}</h3>
-            <span className="text-sm text-gray-400">({dateTasks.length} tasks)</span>
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-2 h-2 rounded-full bg-blue-500" />
+            <h3 className="font-medium text-gray-700 text-xs sm:text-sm">{date}</h3>
+            <span className="text-[10px] text-gray-400">({dateTasks.length})</span>
           </div>
-          <div className="ml-6 border-l-2 border-gray-200 pl-6 space-y-3">
+          <div className="ml-3 border-l-2 border-gray-200 pl-3 space-y-2">
             {dateTasks.map((task) => {
               const priority = getPriority(task.id);
               const colors = priorityColors[priority];
               return (
-                <div key={task.id} onClick={() => onTaskClick(task)} className="bg-white rounded-lg p-4 border border-gray-100 hover:shadow-md cursor-pointer transition-shadow">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium text-gray-900">{task.title}</h4>
-                    <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${colors.bg} ${colors.text}`}>
-                      {priority.charAt(0).toUpperCase() + priority.slice(1)}
-                    </span>
+                <div key={task.id} onClick={() => onTaskClick(task)} className="bg-white rounded-lg p-2.5 border border-gray-100 hover:shadow-sm cursor-pointer">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <h4 className="font-medium text-gray-900 text-xs sm:text-sm truncate">{task.title}</h4>
+                    <span className={`flex-shrink-0 w-1.5 h-1.5 rounded-full ${colors.text.replace('text-', 'bg-')}`} />
                   </div>
-                  <p className="text-sm text-gray-500 mb-2">{task.description || task.projectName}</p>
-                  <div className="flex items-center gap-4 text-sm text-gray-400">
-                    <span className={`px-2 py-0.5 rounded text-xs ${
-                      task.status === 'DONE' ? 'bg-green-100 text-green-700' :
-                      task.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
-                    }`}>{task.status.replace('_', ' ')}</span>
-                    {task.assigneeEmail && <span>{task.assigneeEmail}</span>}
-                  </div>
+                  <span className={`inline-flex px-1.5 py-0.5 rounded text-[10px] ${
+                    task.status === 'DONE' ? 'bg-green-100 text-green-700' :
+                    task.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
+                  }`}>{task.status.replace('_', ' ')}</span>
                 </div>
               );
             })}
           </div>
         </div>
       ))}
-      {tasks.length === 0 && <div className="py-8 text-center text-gray-400">No tasks found</div>}
+      {tasks.length === 0 && <div className="py-6 text-center text-gray-400 text-xs">No tasks</div>}
     </div>
   );
 }
@@ -285,7 +248,7 @@ export function Tasks() {
   const { showToast } = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('board');
+  const [viewMode, setViewMode] = useState<ViewMode>('list'); // Default to list on mobile
   const [activeTask, setActiveTask] = useState<TaskWithProject | null>(null);
   const [selectedTask, setSelectedTask] = useState<TaskWithProject | null>(null);
   const [newComment, setNewComment] = useState('');
@@ -317,7 +280,7 @@ export function Tasks() {
   const [updateTask] = useMutation(UPDATE_TASK, {
     onCompleted: () => {
       refetch();
-      showToast('Task updated successfully!', 'success');
+      showToast('Task updated!', 'success');
       logger.trackAction('task_status_changed');
     },
     onError: (err) => {
@@ -411,16 +374,16 @@ export function Tasks() {
 
   if (!organizationSlug) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center text-gray-500 py-12" role="alert">Please select an organization first</div>
+      <div className="min-h-screen bg-white flex items-center justify-center p-3">
+        <div className="text-center text-gray-500 text-sm" role="alert">Select an organization first</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center text-red-600 py-12" role="alert">Error: {error.message}</div>
+      <div className="min-h-screen bg-white flex items-center justify-center p-3">
+        <div className="text-center text-red-600 text-sm" role="alert">Error: {error.message}</div>
       </div>
     );
   }
@@ -428,75 +391,66 @@ export function Tasks() {
   return (
     <div className="min-h-screen bg-white">
       {/* Breadcrumb */}
-      <div className="px-8 py-4 text-sm text-gray-500">Projects / {currentProject?.name || 'All Tasks'}</div>
+      <div className="px-3 py-2 text-[10px] sm:text-xs text-gray-500">
+        Projects / {currentProject?.name || 'Tasks'}
+      </div>
 
       {/* Header */}
-      <div className="px-8 pb-6 border-b border-gray-100">
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">{currentProject?.name || 'All Tasks'}</h1>
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-2 text-gray-500">
-            <Eye className="w-4 h-4" />
-            <span>Visibility</span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-pink-50 text-pink-600 rounded-full text-sm">
-            <span className="w-4 h-4 bg-pink-200 rounded flex items-center justify-center text-xs">🔒</span>
-            Private Board
-          </span>
+      <div className="px-3 pb-3 border-b border-gray-100">
+        <h1 className="text-base sm:text-xl font-bold text-gray-900 mb-2">{currentProject?.name || 'All Tasks'}</h1>
+        <div className="flex items-center gap-2 text-[10px] sm:text-xs">
+          <Eye className="w-3 h-3 text-gray-400" />
+          <span className="px-1.5 py-0.5 bg-pink-50 text-pink-600 rounded-full">🔒 Private</span>
         </div>
       </div>
 
       {/* View Tabs & Actions */}
-      <div className="px-8 py-4 flex items-center justify-between border-b border-gray-100">
-        <div className="flex items-center gap-1">
+      <div className="px-3 py-2 border-b border-gray-100">
+        {/* View tabs */}
+        <div className="flex items-center gap-0.5 mb-2">
           {[
-            { mode: 'table' as ViewMode, icon: Table, label: 'Table' },
-            { mode: 'board' as ViewMode, icon: LayoutGrid, label: 'Board' },
-            { mode: 'timeline' as ViewMode, icon: Clock, label: 'Timeline' },
-            { mode: 'list' as ViewMode, icon: List, label: 'List' },
-          ].map(({ mode, icon: Icon, label }) => (
+            { mode: 'table' as ViewMode, icon: Table },
+            { mode: 'board' as ViewMode, icon: LayoutGrid },
+            { mode: 'timeline' as ViewMode, icon: Clock },
+            { mode: 'list' as ViewMode, icon: List },
+          ].map(({ mode, icon: Icon }) => (
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                viewMode === mode ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:bg-gray-50'
+              className={`p-2 rounded-lg transition-colors ${
+                viewMode === mode ? 'bg-gray-100 text-gray-900' : 'text-gray-400 hover:bg-gray-50'
               }`}
+              aria-label={mode}
             >
               <Icon className="w-4 h-4" />
-              {label}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-3">
+        {/* Actions */}
+        <div className="flex items-center gap-2">
           <select
             value={selectedProjectId || ''}
             onChange={(e) => setSelectedProjectId(e.target.value || null)}
-            className="h-10 px-3 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            aria-label="Select project for new task"
+            className="flex-1 h-8 px-2 rounded-lg border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+            aria-label="Select project"
           >
             <option value="">Select Project</option>
             {data?.projects?.map((project) => (
               <option key={project.id} value={project.id}>{project.name}</option>
             ))}
           </select>
-          <Button onClick={() => setIsModalOpen(true)} disabled={!selectedProjectId} className="bg-blue-500 hover:bg-blue-600">
-            <Plus className="w-4 h-4 mr-2" />
-            Add new task
+          <Button onClick={() => setIsModalOpen(true)} disabled={!selectedProjectId} className="bg-blue-500 hover:bg-blue-600 h-8 px-2 text-xs">
+            <Plus className="w-4 h-4" />
           </Button>
         </div>
       </div>
 
       {/* Content */}
-      <div className="px-8 py-6">
+      <div className="p-3">
         {loading ? (
-          <div className="flex gap-6">
-            {columns.map((col) => (
-              <div key={col.id} className="flex-1 min-w-[280px]">
-                <div className="h-6 bg-gray-200 rounded w-24 mb-4 animate-pulse" />
-                <div className="space-y-3">
-                  <div className="h-32 bg-gray-100 rounded-xl animate-pulse" />
-                  <div className="h-32 bg-gray-100 rounded-xl animate-pulse" />
-                </div>
-              </div>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse" />
             ))}
           </div>
         ) : viewMode === 'table' ? (
@@ -507,14 +461,14 @@ export function Tasks() {
           <TimelineView tasks={allTasks} onTaskClick={handleTaskClick} />
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-            <div className="flex gap-6 overflow-x-auto pb-4">
+            <div className="flex gap-3 overflow-x-auto pb-2 -mx-3 px-3">
               {columns.map((column) => (
                 <DroppableColumn key={column.id} id={column.id} title={column.title} color={column.color} count={tasksByStatus[column.id]?.length || 0}>
                   <SortableContext items={(tasksByStatus[column.id] || []).map((t) => t.id)} strategy={verticalListSortingStrategy}>
                     {(tasksByStatus[column.id] || []).map((task) => (
                       <DraggableTaskCard key={task.id} task={task} onTaskClick={handleTaskClick} />
                     ))}
-                    {(tasksByStatus[column.id] || []).length === 0 && <div className="text-center py-8 text-gray-400 text-sm">No tasks</div>}
+                    {(tasksByStatus[column.id] || []).length === 0 && <div className="text-center py-4 text-gray-400 text-[10px]">No tasks</div>}
                   </SortableContext>
                 </DroppableColumn>
               ))}
@@ -531,74 +485,75 @@ export function Tasks() {
 
       {/* Task Detail Modal */}
       {selectedTask && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between p-6 border-b">
-              <h2 className="text-xl font-bold text-gray-900">{selectedTask.title}</h2>
-              <button onClick={() => setSelectedTask(null)} className="p-2 hover:bg-gray-100 rounded-lg" aria-label="Close">
-                <X className="w-5 h-5 text-gray-500" />
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[85vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between p-3 border-b">
+              <h2 className="text-sm sm:text-base font-bold text-gray-900 truncate pr-2">{selectedTask.title}</h2>
+              <button onClick={() => setSelectedTask(null)} className="p-1.5 hover:bg-gray-100 rounded-lg" aria-label="Close">
+                <X className="w-4 h-4 text-gray-500" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto p-3 space-y-3">
               <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">Description</h3>
-                <p className="text-gray-700">{selectedTask.description || 'No description'}</p>
+                <h3 className="text-[10px] font-medium text-gray-500 mb-1">Description</h3>
+                <p className="text-xs text-gray-700">{selectedTask.description || 'No description'}</p>
               </div>
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">Status</h3>
-                <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
-                  selectedTask.status === 'DONE' ? 'bg-green-100 text-green-700' :
-                  selectedTask.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
-                }`}>{selectedTask.status.replace('_', ' ')}</span>
-              </div>
-              {selectedTask.dueDate && (
+              <div className="flex items-center gap-3">
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">Due Date</h3>
-                  <div className="flex items-center gap-2 text-gray-700">
-                    <Calendar className="w-4 h-4" />
-                    {new Date(selectedTask.dueDate).toLocaleDateString()}
-                  </div>
+                  <h3 className="text-[10px] font-medium text-gray-500 mb-1">Status</h3>
+                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                    selectedTask.status === 'DONE' ? 'bg-green-100 text-green-700' :
+                    selectedTask.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
+                  }`}>{selectedTask.status.replace('_', ' ')}</span>
                 </div>
-              )}
+                {selectedTask.dueDate && (
+                  <div>
+                    <h3 className="text-[10px] font-medium text-gray-500 mb-1">Due</h3>
+                    <div className="flex items-center gap-1 text-xs text-gray-700">
+                      <Calendar className="w-3 h-3" />
+                      {new Date(selectedTask.dueDate).toLocaleDateString()}
+                    </div>
+                  </div>
+                )}
+              </div>
               {selectedTask.assigneeEmail && (
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">Assignee</h3>
-                  <p className="text-gray-700">{selectedTask.assigneeEmail}</p>
+                  <h3 className="text-[10px] font-medium text-gray-500 mb-1">Assignee</h3>
+                  <p className="text-xs text-gray-700">{selectedTask.assigneeEmail}</p>
                 </div>
               )}
               <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-3">Comments ({selectedTask.comments?.length || 0})</h3>
-                <div className="space-y-3 mb-4 max-h-48 overflow-y-auto">
+                <h3 className="text-[10px] font-medium text-gray-500 mb-2">Comments ({selectedTask.comments?.length || 0})</h3>
+                <div className="space-y-2 mb-2 max-h-32 overflow-y-auto">
                   {selectedTask.comments && selectedTask.comments.length > 0 ? (
                     selectedTask.comments.map((comment) => (
-                      <div key={comment.id} className="bg-gray-50 rounded-lg p-3">
-                        <div className="flex items-center gap-2 mb-1">
-                          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-purple-500" />
-                          <span className="text-sm font-medium text-gray-700">{comment.authorEmail}</span>
-                          <span className="text-xs text-gray-400">{new Date(comment.timestamp).toLocaleString()}</span>
+                      <div key={comment.id} className="bg-gray-50 rounded-lg p-2">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <div className="w-4 h-4 rounded-full bg-gradient-to-br from-blue-400 to-purple-500" />
+                          <span className="text-[10px] font-medium text-gray-700 truncate">{comment.authorEmail}</span>
                         </div>
-                        <p className="text-sm text-gray-600 ml-8">{comment.content}</p>
+                        <p className="text-[10px] text-gray-600 ml-5">{comment.content}</p>
                       </div>
                     ))
                   ) : (
-                    <p className="text-sm text-gray-400 text-center py-4">No comments yet</p>
+                    <p className="text-[10px] text-gray-400 text-center py-2">No comments</p>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
-                    placeholder="Add a comment..."
-                    className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Add comment..."
+                    className="flex-1 px-2 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                     onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
                   />
                   <button
                     onClick={handleAddComment}
                     disabled={!newComment.trim() || addingComment}
-                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-2.5 py-1.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50"
                   >
-                    <Send className="w-4 h-4" />
+                    <Send className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
