@@ -18,45 +18,43 @@ interface ViewProps {
 
 export function TableView({ tasks, onTaskClick, showProjectName = false }: ViewProps) {
   return (
-    <div className="overflow-x-auto -mx-3">
-      <table className="w-full min-w-[400px]">
-        <thead>
-          <tr className="border-b border-gray-200">
-            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Task</th>
-            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Status</th>
-            <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Priority</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map((task) => {
-            const priority = getPriority(task.id);
-            const colors = priorityColors[priority];
-            return (
-              <tr key={task.id} onClick={() => onTaskClick(task)} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
-                <td className="py-2 px-2">
-                  <div className="font-medium text-gray-900 text-xs sm:text-sm truncate max-w-[120px] sm:max-w-[200px]">{task.title}</div>
-                  <div className="text-[10px] text-gray-500 truncate max-w-[120px] sm:max-w-[200px]">
-                    {showProjectName && task.projectName ? task.projectName : task.description}
-                  </div>
-                </td>
-                <td className="py-2 px-2">
-                  <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                    task.status === 'DONE' ? 'bg-green-100 text-green-700' :
-                    task.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
-                  }`}>{task.status === 'IN_PROGRESS' ? 'Progress' : task.status}</span>
-                </td>
-                <td className="py-2 px-2">
-                  <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
-                    <span className="w-1 h-1 rounded-full bg-current" />
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-          {tasks.length === 0 && <tr><td colSpan={3} className="py-6 text-center text-gray-400 text-xs">No tasks</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    <table className="w-full min-w-[400px]">
+      <thead>
+        <tr className="border-b border-gray-200">
+          <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Task</th>
+          <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Status</th>
+          <th className="text-left py-2 px-2 text-[10px] sm:text-xs font-medium text-gray-500">Priority</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tasks.map((task) => {
+          const priority = getPriority(task.id);
+          const colors = priorityColors[priority];
+          return (
+            <tr key={task.id} onClick={() => onTaskClick(task)} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
+              <td className="py-2 px-2">
+                <div className="font-medium text-gray-900 text-xs sm:text-sm truncate max-w-[120px] sm:max-w-[200px]">{task.title}</div>
+                <div className="text-[10px] text-gray-500 truncate max-w-[120px] sm:max-w-[200px]">
+                  {showProjectName && task.projectName ? task.projectName : task.description}
+                </div>
+              </td>
+              <td className="py-2 px-2">
+                <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                  task.status === 'DONE' ? 'bg-green-100 text-green-700' :
+                  task.status === 'IN_PROGRESS' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
+                }`}>{task.status === 'IN_PROGRESS' ? 'Progress' : task.status}</span>
+              </td>
+              <td className="py-2 px-2">
+                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}>
+                  <span className="w-1 h-1 rounded-full bg-current" />
+                </span>
+              </td>
+            </tr>
+          );
+        })}
+        {tasks.length === 0 && <tr><td colSpan={3} className="py-6 text-center text-gray-400 text-xs">No tasks</td></tr>}
+      </tbody>
+    </table>
   );
 }
 

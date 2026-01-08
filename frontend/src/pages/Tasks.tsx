@@ -88,9 +88,17 @@ export function Tasks() {
   });
 
   const [addComment, { loading: addingComment }] = useMutation(ADD_TASK_COMMENT, {
-    onCompleted: () => {
+    onCompleted: async () => {
       setNewComment('');
-      refetch();
+      const { data: refreshedData } = await refetch();
+      // Update selectedTask with fresh data
+      if (selectedTask && refreshedData?.projects) {
+        const project = refreshedData.projects.find(p => p.id === selectedTask.projectId);
+        const updatedTask = project?.tasks?.find(t => t.id === selectedTask.id);
+        if (updatedTask) {
+          setSelectedTask({ ...updatedTask, projectName: selectedTask.projectName, projectId: selectedTask.projectId });
+        }
+      }
       showToast('Comment added!', 'success');
     },
     onError: (err) => {
@@ -251,7 +259,7 @@ export function Tasks() {
           </div>
         </div>
         {/* Content */}
-        <div>
+        <div className="overflow-hidden">
           {loading ? (
             <div className="space-y-2">
               {[1, 2, 3].map((i) => (
@@ -259,24 +267,28 @@ export function Tasks() {
               ))}
             </div>
           ) : viewMode === 'table' ? (
-            <TableView tasks={filteredTasks} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
+            <div className="overflow-x-auto">
+              <TableView tasks={filteredTasks} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
+            </div>
           ) : viewMode === 'list' ? (
             <ListView tasks={filteredTasks} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
           ) : viewMode === 'timeline' ? (
             <TimelineView tasks={filteredTasks} onTaskClick={handleTaskClick} />
           ) : (
             <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-              <div className="flex gap-3 overflow-x-auto pb-2 -mx-3 px-3">
-                {columns.map((column) => (
-                  <DroppableColumn key={column.id} id={column.id} title={column.title} color={column.color} count={tasksByStatus[column.id]?.length || 0}>
-                    <SortableContext items={(tasksByStatus[column.id] || []).map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                      {(tasksByStatus[column.id] || []).map((task) => (
-                        <DraggableTaskCard key={task.id} task={task} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
-                      ))}
-                      {(tasksByStatus[column.id] || []).length === 0 && <div className="text-center py-4 text-gray-400 text-[10px]">No tasks</div>}
-                    </SortableContext>
-                  </DroppableColumn>
-                ))}
+              <div className="overflow-x-auto -mx-4 px-4 sm:-mx-8 sm:px-8">
+                <div className="flex gap-2 sm:gap-3 pb-2 min-w-max">
+                  {columns.map((column) => (
+                    <DroppableColumn key={column.id} id={column.id} title={column.title} color={column.color} count={tasksByStatus[column.id]?.length || 0}>
+                      <SortableContext items={(tasksByStatus[column.id] || []).map((t) => t.id)} strategy={verticalListSortingStrategy}>
+                        {(tasksByStatus[column.id] || []).map((task) => (
+                          <DraggableTaskCard key={task.id} task={task} onTaskClick={handleTaskClick} showProjectName={showProjectName} />
+                        ))}
+                        {(tasksByStatus[column.id] || []).length === 0 && <div className="text-center py-4 text-gray-400 text-[10px]">No tasks</div>}
+                      </SortableContext>
+                    </DroppableColumn>
+                  ))}
+                </div>
               </div>
               <DragOverlay>{activeTask ? <TaskCard task={activeTask} isDragging showProjectName={showProjectName} /> : null}</DragOverlay>
             </DndContext>

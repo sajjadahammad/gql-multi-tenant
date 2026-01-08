@@ -12,7 +12,7 @@ export function DroppableColumn({ id, title, color, children, count }: Droppable
   const { setNodeRef, isOver } = useDroppable({ id });
 
   return (
-    <div ref={setNodeRef} className={`shrink-0 w-[200px] xs:w-[240px] sm:w-[280px] ${isOver ? 'bg-blue-50' : ''} rounded-lg transition-colors`}>
+    <div ref={setNodeRef} className={`shrink-0 w-[160px] sm:w-[240px] md:w-[280px] ${isOver ? 'bg-blue-50' : ''} rounded-lg transition-colors`}>
       <div className="flex items-center gap-1.5 mb-2">
         <span className={`w-1.5 h-1.5 rounded-full ${color}`} />
         <h3 className="font-medium text-gray-700 text-xs sm:text-sm">{title}</h3>
