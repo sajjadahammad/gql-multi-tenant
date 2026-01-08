@@ -1,15 +1,17 @@
-import { RouterProvider } from "react-router"
-import { router } from "./route"
+import { ApolloProvider } from '@apollo/client/react';
+import { RouterProvider } from 'react-router';
+import { OrganizationProvider } from './contexts/OrganizationContext.tsx';
+import { client } from './lib/apollo';
+import { router } from './route';
 
-
-
-function App() {
-
+export default function App() {
   return (
-    <>
-     <RouterProvider router={router} />
-    </>
-  )
+    <ApolloProvider client={client}>
+      <OrganizationProvider>
+        <RouterProvider router={router} />
+      </OrganizationProvider>
+    </ApolloProvider>
+  );
 }
 
-export default App
+ 

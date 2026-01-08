@@ -30,6 +30,11 @@ db.sqlite3-journal
 /staticfiles
 /static
 
+# Django migrations
+**/migrations/*.py
+**/migrations/*.pyc
+!**/migrations/__init__.py
+
 # Environment variables
 frontend/.env
 .env.local
