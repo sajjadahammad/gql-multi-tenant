@@ -2,6 +2,12 @@
 
 A full-stack project management application built with Django (GraphQL) and React (TypeScript).
 
+## Screenshots
+
+Screenshots are available in the [`demo/`](demo/) folder:
+- `p1.png` - `p6.png`: Desktop views
+- `pm1.png` - `pm2.png`: Mobile views
+
 ## Tech Stack
 
 ### Backend
@@ -46,6 +52,7 @@ python -m venv .venv
 .venv\Scripts\activate        # Windows
 # source .venv/bin/activate   # macOS/Linux
 pip install -r requirements.txt
+python manage.py makemigrations
 python manage.py migrate
 python manage.py runserver
 ```
