@@ -204,8 +204,8 @@ export function Tasks() {
   }
 
   return (
-    <div className='p-4 sm:p-6'>
-      <div className="min-h-screen bg-white p-4 sm:p-8 rounded-xl">
+    <div className='p-4 sm:p-6 overflow-hidden'>
+      <div className="min-h-screen bg-white p-4 sm:p-8 rounded-xl overflow-hidden">
         {/* Top Actions Bar */}
         <div className="flex items-center gap-2 mb-4">
           <select

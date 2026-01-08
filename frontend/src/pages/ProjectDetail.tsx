@@ -195,8 +195,8 @@ export function ProjectDetail() {
   }
 
   return (
-    <div className='p-4 sm:p-6'>
-      <div className="min-h-screen bg-white rounded-xl p-4 sm:p-6">
+    <div className='p-4 sm:p-6 overflow-hidden'>
+      <div className="min-h-screen bg-white rounded-xl p-4 sm:p-6 overflow-hidden">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-[10px] sm:text-xs text-gray-500 mb-2">
           <button onClick={() => navigate('/projects')} className="hover:text-gray-700 flex items-center gap-1">
